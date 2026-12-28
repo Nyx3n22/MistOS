@@ -41,6 +41,14 @@ esac
 # proste komendy: to samo, co "mist KOMENDA"
 for _k in remove search update lib unlib run new space clean fix theme open ai admin; do eval "$_k() { mist $_k \"\$@\"; }"; done; unset _k
 install() { case "$1" in ''|-*) command install "$@";; *) if [ $# -ge 2 ] && [ -e "$1" ]; then command install "$@"; else mist install "$@"; fi;; esac; }   # systemowe "install PLIK CEL" dziala jak zawsze
+# Dalsze komendy i nazwy znane z Windows, macOS i SteamOS. Prawdziwy program o tej nazwie ma pierwszenstwo.
+for _k in volume brightness battery temp dark light lock suspend restart logout awake timer notify say settings apps start tasks stop where startup findfile pack unpack convert trash edit props copytext pastetext note checksum games play bigpicture overlay fps power gpu screenshot record wifi bluetooth airplane speedtest ports web calc password qr disks verify \
+    copy move del erase ren md rd ipconfig tracert netstat getmac tasklist taskkill taskmgr systeminfo ver winver sfc chkdsk diskpart winget choco findstr explorer notepad mspaint control regedit devmgmt.msc snippingtool powercfg \
+    pbcopy pbpaste caffeinate sw_vers system_profiler screencapture softwareupdate brew mdfind diskutil pmset afplay networksetup shasum extract zip steamos-session-select steamos-update steamos-readonly; do type -P "$_k" >/dev/null || eval "$_k() { mist $_k \"\$@\"; }"; done; unset _k
+dir() { mist dir "$@"; }; size() { mist size "$@"; }
+type() { if [ $# = 1 ] && [ -f "$1" ] && ! builtin type -- "$1" &>/dev/null; then mist type "$1"; else builtin type "$@"; fi; }   # jak w Windows: type plik.txt
+shutdown() { case "$1" in ''|/*) mist shutdown "$@" ;; *) command shutdown "$@" ;; esac; }
+help() { if [ $# = 0 ]; then mist help; else builtin help "$@" 2>/dev/null || mist help "$@"; fi; }
 ip() { if [ $# = 0 ]; then mist ip; else command ip "$@"; fi; }
 info() { if [ $# = 0 ]; then mist info; else command info "$@"; fi; }
 pip() { if [ -z "$VIRTUAL_ENV" ] && [ "$1" = install ]; then mist lib "${@:2}"; else command pip "$@"; fi; }

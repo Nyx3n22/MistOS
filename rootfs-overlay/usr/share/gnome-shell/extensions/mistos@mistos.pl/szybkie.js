@@ -8,6 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Avatar} from 'resource:///org/gnome/shell/ui/userWidget.js';
 import {QuickMenuToggle, QuickSlider, QuickToggle} from 'resource:///org/gnome/shell/ui/quickSettings.js';
 import {uruchom} from './ruch.js';
+import {litera} from './nakl_wspolne.js';
 
 // ikony na wypadek, gdy przelacznik nie podal swojej (np. tryb zasilania w maszynie wirtualnej)
 const IKONY = {PowerProfilesToggle: 'power-profile-balanced-symbolic', NMWiredToggle: 'network-wired-symbolic', NMWirelessToggle: 'network-wireless-symbolic', NMModemToggle: 'network-cellular-symbolic', NMBluetoothToggle: 'bluetooth-active-symbolic', NMVpnToggle: 'network-vpn-symbolic', BluetoothToggle: 'bluetooth-active-symbolic',
@@ -64,7 +65,7 @@ export class Szybkie {
         const system = Main.panel.statusArea.quickSettings._system?._systemItem, rzad = system?.child; if (!rzad) return;
         const osoba = AccountsService.UserManager.get_default().get_user(GLib.get_user_name()), b = new St.Button({style_class: 'mist-konto', can_focus: true, y_align: Clutter.ActorAlign.CENTER}), h = new St.BoxLayout({style_class: 'mist-konto-rzad'});
         const zdj = new Avatar(osoba, {iconSize: 30, styleClass: 'mist-konto-awatar'}), n = new St.Label({y_align: Clutter.ActorAlign.CENTER, style_class: 'mist-konto-nazwa'}); n.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-        const stan = () => { n.text = (osoba.is_loaded && osoba.get_real_name()?.trim()) || GLib.get_real_name().replace(/^Unknown$/, '') || GLib.get_user_name(); b.accessible_name = n.text; zdj.update(); };
+        const stan = () => { n.text = (osoba.is_loaded && osoba.get_real_name()?.trim()) || GLib.get_real_name().replace(/^Unknown$/, '') || GLib.get_user_name(); b.accessible_name = n.text; zdj.update(); litera(zdj, n.text, 30); };
         h.add_child(zdj); h.add_child(n); b.set_child(h); b.connect('clicked', () => { Main.panel.closeQuickSettings(); uruchom('mistos-ustawienia', 'system'); });
         const ids = ['notify::is-loaded', 'changed'].map(s => osoba.connect(s, stan)); stan(); rzad.insert_child_at_index(b, 0);
         // zrzut ekranu i Ustawienia przechodza na prawo, obok blokady i wylaczania

@@ -60,4 +60,6 @@ class Mapa(Gtk.DrawingArea):
     def rysuj(self, _d, c, w, h):
         w0, ile, m0 = self.okno()
         if self.stare or self.obr is None or m0 < self.od and self.od or m0 + h / W > self.od + self.ile and self.od + self.ile < self.razem: self.buduj(m0)
-        c.set_source_surface(self.obr, 0, (self.od - m0) * W); c.paint(); c.set_source_rgba(*self.okienko, .11); c.rectangle(0, (w0 - m0) * W, w, max(8, ile * W)); c.fill()
+        c.set_source_surface(self.obr, 0, (self.od - m0) * W); c.paint()
+        if ile >= self.razem: return   # caly plik widac bez przewijania: ramka nic nie mowi
+        c.set_source_rgba(*self.okienko, .11); c.rectangle(0, (w0 - m0) * W, w, max(8, ile * W)); c.fill()

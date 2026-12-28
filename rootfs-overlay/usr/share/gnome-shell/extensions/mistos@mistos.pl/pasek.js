@@ -6,6 +6,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {ruch, uruchom, wcisnij} from './ruch.js';
+import {Znaczniki} from './znacznik.js';
 
 const {EASE_OUT_QUAD} = Clutter.AnimationMode, SR = Clutter.ActorAlign.CENTER;
 
@@ -14,17 +15,29 @@ const PL = /^(pl|csb|szl)/.test(GLib.get_language_names()[0]);
 export function dodatkiMenu(m, app) {
     const id = app.get_id() ?? '', inf = app.get_app_info(); if (!inf || app.is_window_backed()) return;
     const st = m._getMenuItems().find(x => ['App Details', 'Informacje o programie'].includes(x.label?.text?.replace(/\s/g, ' '))); if (st) st.destroy();   // zastepuja je Wlasciwosci
-    const ost = m._getMenuItems().at(-1); if (!(ost instanceof PopupMenu.PopupSeparatorMenuItem)) m.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-    if (!inf.get_string('X-Flatpak') && !/^(mistos-(sklep|ai|web|nakladka|powitanie|ochrona|aktualizacje)|org\.gnome\.Settings|steam)/.test(id)) m.addAction(PL ? 'Uruchom jako administrator' : 'Run as administrator', () => uruchom('mistos-plik', 'admin', `app:${id}`));
-    m.addAction(PL ? 'Właściwości' : 'Properties', () => uruchom('mistos-plik', 'wlasciwosci', `app:${id}`));
-    if (!m._mistKreski) m._mistKreski = m.connect('open-state-changed', (_m, otwarte) => { if (otwarte) kreski(m); }); kreski(m);
+    // zaraz pod "Przypnij", a gdy go nie ma, na koncu
+    const po = m._getMenuItems(), kt = po.findIndex(x => /^(Przypnij|Odepnij|Pin|Unpin)/.test(napisPozycji(x))); let gdzie = kt < 0 ? po.length : kt + 1;
+    const dodaj = (n, f) => { const x = new PopupMenu.PopupMenuItem(n); x.connect('activate', f); m.addMenuItem(x, gdzie++); };
+    if (!inf.get_string('X-Flatpak') && !/^(mistos-(sklep|ai|web|nakladka|powitanie|ochrona|aktualizacje)|org\.gnome\.Settings|steam)/.test(id)) dodaj(PL ? 'Uruchom jako administrator' : 'Run as administrator', () => uruchom('mistos-plik', 'admin', `app:${id}`));
+    dodaj(PL ? 'Właściwości' : 'Properties', () => uruchom('mistos-plik', 'wlasciwosci', `app:${id}`)); ikonki(m);
+    if (!m._mistKreski) m._mistKreski = m.connect('open-state-changed', (_m, otwarte) => { if (otwarte) { ikonki(m); kreski(m); } }); kreski(m);
+}
+const napisPozycji = x => x.label?.text?.replace(/\s/g, ' ') ?? '';
+const IKONKI = [[/^(Nowe okno|New Window)/i, 'window-new-symbolic'], [/^(Przypnij|Odepnij|Pin|Unpin)/i, 'view-pin-symbolic'], [/administrator/i, 'security-high-symbolic'], [/^(Właściwości|Properties)/i, 'document-properties-symbolic'], [/^(Zakończ|Zamknij|Quit|Close)/i, 'window-close-symbolic'], [/graficz|graphics/i, 'video-display-symbolic'], [/prywat|incognito|private/i, 'view-conceal-symbolic'], [/kart|tab/i, 'tab-new-symbolic'], [/okna|windows/i, 'view-grid-symbolic']];
+// ikony jak w pozostalych menu; pozycja bez pasujacej ikony dostaje puste miejsce, zeby napisy staly rowno
+function ikonki(m) {
+    for (const x of m._getMenuItems()) {
+        if (x instanceof PopupMenu.PopupMenuSection) { ikonki(x); continue; }
+        if (!(x instanceof PopupMenu.PopupMenuItem || x instanceof PopupMenu.PopupSubMenuMenuItem) || x._mistIk || !x.label) continue;
+        x._mistIk = new St.Icon({icon_name: IKONKI.find(([w]) => w.test(napisPozycji(x)))?.[1] ?? '', style_class: 'popup-menu-icon'}); x.insert_child_below(x._mistIk, x.label);
+    }
 }
 // jedna kreska miedzy grupami: puste sekcje i usuniete pozycje zostawialy po dwie obok siebie
 function kreski(m) {
     const widac = a => a.visible && (!(a._delegate instanceof PopupMenu.PopupMenuSection) || a._delegate.box.get_children().some(widac));
     let ost = null, byla = true;
     for (const a of m.box.get_children()) {
-        if (a._delegate instanceof PopupMenu.PopupSeparatorMenuItem) { a.visible = !byla || !!a._delegate.label?.text; if (a.visible) { ost = a; byla = true; } } else if (widac(a)) byla = false;
+        if (a._delegate instanceof PopupMenu.PopupSeparatorMenuItem) { if (!a._delegate.label?.text) a.visible = !byla; if (a.visible) { ost = a; byla = true; } } else if (widac(a)) byla = false;
     }
     if (byla && ost) ost.visible = false;
 }
@@ -64,11 +77,11 @@ class Podglad {
 }
 
 export class Pasek {
-    constructor(ust, dok) { this._ust = ust; this._dok = dok; this.podglad = new Podglad(); this._doki = new Set(); this._id = [ust?.connect('changed::pasek-styl', () => this.styl()), dok?.connect('changed::extend-height', () => this.styl())]; }
+    constructor(ust, dok) { this.znaczniki = new Znaczniki(ust, this); this._ust = ust; this._dok = dok; this.podglad = new Podglad(); this._doki = new Set(); this._id = [ust?.connect('changed::pasek-styl', () => this.styl()), dok?.connect('changed::extend-height', () => this.styl())]; }
     get windows() { const s = this._ust?.get_string('pasek-styl') ?? 'auto'; return s === 'auto' ? this._dok?.get_boolean('extend-height') ?? true : s === 'windows'; }
-    styl() { for (const d of this._doki) { this._opusc(d); d.remove_style_class_name(this.windows ? 'mist-pasek-mac' : 'mist-pasek-windows'); d.add_style_class_name(this.windows ? 'mist-pasek-windows' : 'mist-pasek-mac'); const v = d.dash?._box?.get_parent(); if (v && 'clip_to_view' in v) v.clip_to_view = this.windows; } }
+    styl() { for (const d of this._doki) { this._opusc(d); d.remove_style_class_name(this.windows ? 'mist-pasek-mac' : 'mist-pasek-windows'); d.add_style_class_name(this.windows ? 'mist-pasek-windows' : 'mist-pasek-mac'); const v = d.dash?._box?.get_parent(); if (v && 'clip_to_view' in v) v.clip_to_view = this.windows; } this.znaczniki.odswiez(); }
     dodaj(dok) {
-        this._doki.add(dok); dok.connect('destroy', () => this._doki.delete(dok)); this.styl(); const d = dok.dash; if (!d) return;
+        this._doki.add(dok); dok.connect('destroy', () => this._doki.delete(dok)); this.styl(); this.znaczniki.dodaj(dok); const d = dok.dash; if (!d) return;
         d.reactive = true; d.track_hover = true;   // GNOME 50 oddaje ruch myszy tylko elementom reaktywnym
         // menu ikony buduje sie od nowa przy kazdym otwarciu, wiec nasze pozycje dochodza zaraz po nim
         d.connect('menu-opened', () => GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { if (this._koniec) return GLib.SOURCE_REMOVE; this.podglad.schowaj(0); const i = d._box.get_children().map(e => e.child).find(c => c?._menu?.isOpen); if (i?.app) dodatkiMenu(i._menu, i.app); return GLib.SOURCE_REMOVE; }));
@@ -99,6 +112,6 @@ export class Pasek {
         this._koniec = true;
         if (this._id[0]) this._ust.disconnect(this._id[0]); if (this._id[1]) this._dok.disconnect(this._id[1]);
         for (const d of this._doki) { this._opusc(d); d.remove_style_class_name('mist-pasek-mac'); d.remove_style_class_name('mist-pasek-windows'); }
-        this.podglad.zniszcz();
+        this.podglad.zniszcz(); this.znaczniki.zniszcz();
     }
 }

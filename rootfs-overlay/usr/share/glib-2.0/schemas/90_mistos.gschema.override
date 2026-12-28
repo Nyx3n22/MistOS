@@ -30,6 +30,25 @@ num-workspaces=1
 [org.gnome.desktop.wm.keybindings:ubuntu]
 switch-to-workspace-left=['<Super>Page_Up','<Control><Alt>Left','<Control><Super>Left']
 switch-to-workspace-right=['<Super>Page_Down','<Control><Alt>Right','<Control><Super>Right']
+# jak w Windows: Win+Tab pokazuje okna i pulpity, Win+R uruchamia polecenie; Ctrl+Win+D jest wolne dla nowego pulpitu
+switch-applications=[]
+switch-applications-backward=[]
+show-desktop=['<Super>d','<Primary><Alt>d']
+panel-run-dialog=['<Super>r','<Alt>F2']
+toggle-fullscreen=['<Super>F11']
+
+[org.gnome.shell.keybindings:ubuntu]
+toggle-overview=['<Super>Tab']
+toggle-application-view=[]
+toggle-message-tray=['<Super>n']
+focus-active-notification=['<Super><Shift>n']
+toggle-quick-settings=['<Super>a']
+show-screenshot-ui=['Print','<Super><Shift>s']
+show-screen-recording-ui=['<Super><Alt>r','<Control><Shift><Alt>r']
+
+[org.gnome.settings-daemon.plugins.media-keys:ubuntu]
+home=['<Super>e']
+control-center=['<Super>comma']
 
 # kolko i palce w dol przewijaja w dol, tak samo dla myszy i plytki dotykowej
 [org.gnome.desktop.peripherals.mouse:ubuntu]
@@ -66,6 +85,9 @@ dash-max-icon-size=44
 running-indicator-style='DEFAULT'
 click-action='minimize-or-previews'
 show-mounts=false
+
+[org.gnome.shell.extensions.ding:ubuntu]
+show-trash=true
 
 [com.ubuntu.login-screen]
 background-picture-uri='file:///usr/share/backgrounds/mistos/0-klasyczna-ciemna.jpg'

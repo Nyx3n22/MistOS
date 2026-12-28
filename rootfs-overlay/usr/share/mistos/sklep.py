@@ -30,8 +30,8 @@ STYL = """
 .sklep flowboxchild { padding: 0; border-radius: 16px; } .sklep flowboxchild:focus-visible { outline: 2px solid var(--accent-bg-color); outline-offset: 1px; }
 .sklep .karta { padding: 12px 12px; border-radius: 16px; background: var(--card-bg-color); border: 1px solid alpha(currentColor, .08); transition: background-color 160ms ease; }
 .sklep flowboxchild:hover .karta { background: alpha(currentColor, .055); }
-.sklep .karta-nazwa { font-weight: 600; font-size: 14.5px; } .sklep .karta-opis { font-size: 12.5px; color: alpha(currentColor, .64); }
-.sklep .karta-dol { font-size: 11.5px; color: alpha(currentColor, .5); }
+.sklep .karta-nazwa { font-weight: 600; font-size: 14.5px; } .sklep .karta-opis { font-size: 13px; color: alpha(currentColor, .64); }
+.sklep .karta-dol { font-size: 12.5px; color: alpha(currentColor, .5); }
 .sklep button.wez { border-radius: 99px; padding: 5px 15px; min-height: 20px; font-size: 13px; font-weight: 600; background: alpha(currentColor, .08); color: var(--window-fg-color); }
 .sklep button.wez:hover { background: var(--accent-bg-color); color: var(--accent-fg-color); }
 .sklep button.glowny { font-weight: 600; font-size: 15px; padding: 9px 28px; border-radius: 99px; }
@@ -42,12 +42,12 @@ STYL = """
 .sklep .zdjecie { border-radius: 14px; } .sklep button.strzalka { min-width: 40px; min-height: 40px; padding: 0; border-radius: 99px; background: rgba(28,28,30,.72); color: #fff; }
 .sklep .szkielet { background: alpha(currentColor, .08); border-radius: 16px; min-height: 84px; animation: migot 1.3s ease-in-out infinite; }
 .sklep .fakty > box { padding: 4px 16px; border-left: 1px solid alpha(currentColor, .12); } .sklep .fakty > box:first-child { border-left: none; }
-.sklep .fakt-nazwa { font-size: 11.5px; color: alpha(currentColor, .56); font-weight: 500; } .sklep .fakt { font-size: 17px; font-weight: 600; }
+.sklep .fakt-nazwa { font-size: 12.5px; color: alpha(currentColor, .56); font-weight: 500; } .sklep .fakt { font-size: 17px; font-weight: 600; }
 .sklep .uwaga { background: alpha(#e0a030, .16); border-radius: 14px; padding: 12px 16px; }
-.sklep .trwa { background: var(--card-bg-color); border: 1px solid alpha(currentColor, .08); border-radius: 14px; padding: 10px 12px; margin: 8px 10px 12px; } .sklep .trwa label { font-size: 12.5px; font-weight: 500; }
-.sklep .odznaka { background: var(--accent-bg-color); color: var(--accent-fg-color); border-radius: 99px; min-width: 20px; min-height: 20px; padding: 0 6px; font-size: 11.5px; font-weight: 700; }
+.sklep .trwa { background: var(--card-bg-color); border: 1px solid alpha(currentColor, .08); border-radius: 14px; padding: 10px 12px; margin: 8px 10px 12px; } .sklep .trwa label { font-size: 13px; font-weight: 500; }
+.sklep .odznaka { background: var(--accent-bg-color); color: var(--accent-fg-color); border-radius: 99px; min-width: 20px; min-height: 20px; padding: 0 6px; font-size: 12.5px; font-weight: 700; }
 .sklep .strona-sklepu { margin: 2px 26px 34px; } .sklep.waski .strona-sklepu { margin: 2px 14px 24px; }
-.sklep .ocena { font-size: 12px; font-weight: 600; } .sklep .duza-ocena { font-size: 52px; font-weight: 700; letter-spacing: -2px; } .sklep .slupek > trough, .sklep .slupek > trough > progress { min-height: 5px; }
+.sklep .ocena { font-size: 13px; font-weight: 600; } .sklep .duza-ocena { font-size: 52px; font-weight: 700; letter-spacing: -2px; } .sklep .slupek > trough, .sklep .slupek > trough > progress { min-height: 5px; }
 .sklep .opinia { padding: 14px 16px; border-radius: 16px; background: var(--card-bg-color); border: 1px solid alpha(currentColor, .08); } .sklep .opinia-tytul { font-weight: 600; font-size: 14.5px; }
 .sklep button.gwiazdka { min-width: 34px; min-height: 34px; padding: 0; font-size: 25px; color: alpha(currentColor, .28); background: transparent; box-shadow: none; } .sklep button.gwiazdka.jest, .gwiazdka.jest label { color: #e0a11a; }
 .sklep.waski .naglowek-strony { font-size: 23px; } .sklep.waski .tytul-programu { font-size: 24px; } .sklep.waski .afisz-tytul { font-size: 23px; letter-spacing: -.3px; } .sklep.waski .karta { padding: 11px 10px; }
@@ -75,7 +75,7 @@ def w_watku(praca, koniec, *a):
         except Exception as e: w, b = None, str(e)   # siec, zly JSON: widok zostaje przy katalogu wbudowanym
         na_okno(koniec, w, b)
     _watki.submit(robota)
-_znikle = set()
+_znikle = set(); _pamiec = {}
 def katalog(): return [p for p in KATALOG if p[0] not in _znikle]
 def z_katalogu(p): return {'id': p[0], 'nazwa': p[1], 'opis': _(p[2]), 'ikona': None, 'autor': '', 'pewny': False, 'kat': p[3]}
 WBUDOWANE = {p[0]: z_katalogu(p) for p in KATALOG}
@@ -98,9 +98,12 @@ class Karta(Gtk.Box):
         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER, hexpand=True); n = Gtk.Box(spacing=5)
         # nazwa ma do dwoch linijek: w waskim oknie nic sie nie ucina w polowie slowa
         n.append(etykieta(p['nazwa'], 'karta-nazwa', wrap=True, lines=2, ellipsize=Pango.EllipsizeMode.END, max_width_chars=12, natural_wrap_mode=Gtk.NaturalWrapMode.NONE, tooltip_text=p['nazwa']))
-        if p.get('pewny'): n.append(Gtk.Image(icon_name='emblem-ok-symbolic', pixel_size=12, opacity=.55, tooltip_text=_('Opublikowany przez autora programu')))
-        v.append(n); v.append(etykieta(p['opis'], 'karta-opis', wrap=True, lines=2, ellipsize=Pango.EllipsizeMode.END, max_width_chars=12, natural_wrap_mode=Gtk.NaturalWrapMode.NONE)); self.ocena = etykieta('', 'karta-dol', visible=False, margin_top=1); v.append(self.ocena); self.append(v); self.ocen()
-        self.b = Gtk.Button(valign=Gtk.Align.CENTER); self.b.add_css_class('wez'); self.b.connect('clicked', lambda _x: okno.akcja(p)); self.append(self.b); self.odswiez()
+        self.n = n; self.znak = False; self.uzupelnij(p); v.append(n); v.append(etykieta(p['opis'], 'karta-opis', wrap=True, lines=2, ellipsize=Pango.EllipsizeMode.END, max_width_chars=12, natural_wrap_mode=Gtk.NaturalWrapMode.NONE)); self.ocena = etykieta('', 'karta-dol', visible=False, margin_top=1); v.append(self.ocena); self.append(v); self.ocen()
+        self.b = Gtk.Button(valign=Gtk.Align.CENTER); self.b.add_css_class('wez'); self.b.connect('clicked', lambda _x: okno.akcja(self.p)); self.append(self.b); self.odswiez()
+    def uzupelnij(self, p):
+        """Dane, ktore przyszly z sieci do karty juz widocznej na ekranie."""
+        self.p = p
+        if p.get('pewny') and not self.znak: self.znak = True; self.n.append(Gtk.Image(icon_name='emblem-ok-symbolic', pixel_size=12, opacity=.55, tooltip_text=_('Opublikowany przez autora programu')))
     def ocen(self):
         s, n, _p = oceny.oceny.get(self.p['id'], (0, 0, None))
         if n: self.ocena.set_markup(f'<span foreground="#e0a11a" alpha="100%">★</span> <b>{liczba(s)}</b> · {skrot(n)}'); self.ocena.set_tooltip_text(_('Oceny: {}').format(n)); self.ocena.set_visible(True)
@@ -264,11 +267,18 @@ class Sklep(Adw.ApplicationWindow):
                 p = {**p, 'kat': k if dz else None}
                 if p['id'] in znane: i = znane[p['id']]; stan['wszystko'][i] = {**p, 'nazwa': stan['wszystko'][i]['nazwa'], 'opis': stan['wszystko'][i]['opis']}
                 else: nowe.append(p)
+            if b is not None and not nowe and not stan['wszystko']: nowe = [z_katalogu(p) for p in katalog()][:40]   # bez internetu: programy z katalogu w systemie zamiast pustej strony
             stan['wszystko'] += nowe; stan['koniec'] = b is not None or len(w or []) < 60; wiecej.set_visible(not stan['koniec'])
-            if stan['strona'] > 1 and wyb.get_selected() == 0 and not pew.get_active() and not wol.get_active(): self.dosyp(f, nowe)   # dopisz na dole, bez skoku listy
+            if wyb.get_selected() == 0 and not pew.get_active() and not wol.get_active():   # karty, ktore juz widac, zostaja na miejscu; nowe dochodza na dole
+                pelne = {p['id']: p for p in stan['wszystko']}; [x.uzupelnij(pelne[x.p['id']]) for x in self.karty if x.p['id'] in pelne]; self.dosyp(f, nowe)
             else: uloz()
-        def nastepna(_x): stan['strona'] += 1; wiecej.set_sensitive(False); w_watku(pyt, przyszlo, stan['strona'])
-        wiecej.connect('clicked', nastepna); wyb.connect('notify::selected', uloz); pew.connect('toggled', uloz); wol.connect('toggled', uloz); self.dosyp(f, moje); w_watku(pyt, przyszlo, 1); self.ustaw(v)
+        def pobierz(s):
+            """Raz otwarty dzial pamietamy 10 minut, wiec powrot do niego nie wczytuje sie od nowa."""
+            z = _pamiec.get((k, s))
+            if z and GLib.get_monotonic_time() - z[0] < 600_000_000: przyszlo(z[1], None); return
+            w_watku(pyt, lambda w, b: (b is None and w and _pamiec.__setitem__((k, s), (GLib.get_monotonic_time(), w)), przyszlo(w, b)) and False, s)
+        def nastepna(_x): stan['strona'] += 1; wiecej.set_sensitive(False); pobierz(stan['strona'])
+        wiecej.connect('clicked', nastepna); wyb.connect('notify::selected', uloz); pew.connect('toggled', uloz); wol.connect('toggled', uloz); self.dosyp(f, moje); pobierz(1); self.ustaw(v)
     def szukaj(self, _x):
         if self.cicho: self.cicho = False; return
         q = self.pole.get_text().strip()
@@ -288,6 +298,7 @@ class Sklep(Adw.ApplicationWindow):
     # ------------------------------------------------ zainstalowane i aktualizacje
     def odswiez_moje(self):
         def przyszlo(w, _b):
+            if w is not None and w == self.mam and self.karty: return
             self.mam = w or {}
             for k in self.karty: k.odswiez()
             if self.program: self.przyciski()
@@ -358,6 +369,8 @@ class Sklep(Adw.ApplicationWindow):
         czesci = {k: Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10) for k in ('zdjecia', 'opis', 'nowe', 'oceny', 'prawa', 'info', 'podobne')}
         for x in czesci.values(): v.append(x)
         self.miejsce_ocen = czesci['oceny']; self.ocena_programu()
+        def puste(*_x): [x.set_visible(x.get_first_child() is not None) for x in czesci.values()]   # pusta czesc zostawialaby dziure
+        puste()
         w_watku(oceny.opinie, lambda w, _b: self.pokaz_opinie(w) if nr == self.zapytanie and w else None, p['id'])
         def przyszlo(d, bl):
             if nr != self.zapytanie: return
@@ -377,8 +390,8 @@ class Sklep(Adw.ApplicationWindow):
         def podobne(w, _b):
             wyb = [x for x in w or [] if x['id'] != p['id']][:6]
             if nr == self.zapytanie and wyb: self.naglowek(czesci['podobne'], _('Podobne programy'), '', p['kat']); self.siatka(czesci['podobne'], [{**x, 'kat': p['kat']} for x in wyb])
-        w_watku(szczegoly, przyszlo, p['id']); w_watku(wielkosc, waga, p['id'])
-        if p.get('kat'): w_watku(kategoria, podobne, next(x[4] for x in KATEGORIE if x[0] == p['kat']))
+        w_watku(szczegoly, lambda *x: (przyszlo(*x), puste()), p['id']); w_watku(wielkosc, lambda *x: (waga(*x), puste()), p['id'])
+        if p.get('kat'): w_watku(kategoria, lambda *x: (podobne(*x), puste()), next(x[4] for x in KATEGORIE if x[0] == p['kat']))
         self.ustaw(v, 900)
     def ocena_programu(self):
         """Srednia, rozklad glosow i wlasna ocena; opinie dochodza pod spodem, gdy odpowie baza."""

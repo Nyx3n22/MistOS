@@ -2,12 +2,11 @@
 // Zatrzymuje sie, gdy tapety nie widac (okno na caly ekran) albo ekran jest zablokowany, wiec nie obciaza gier ani baterii.
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
-import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {ZywaTapeta, barwyTapety} from 'file:///usr/share/gnome-shell/extensions/mistos-haslo@mistos.pl/fale.js';   // te same fale co na ekranie hasla
+import {ZywaTapeta, Zegar, barwyTapety} from 'file:///usr/share/gnome-shell/extensions/mistos-haslo@mistos.pl/fale.js';   // te same fale co na ekranie hasla
 
-// bez karty graficznej (np. maszyna wirtualna) mniej elementow i 12 klatek na sekunde zamiast 20
+// bez karty graficznej (np. maszyna wirtualna) mniej elementow, a Zegar sam dobiera liczbe klatek do tego, ile one kosztuja
 const LEKKO = global.backend?.is_rendering_hardware_accelerated?.() === false;
 const KROK = LEKKO ? 80 : 50;   // ms
 const los = (a, b) => a + Math.random() * (b - a);
@@ -41,8 +40,8 @@ const RODZAJE = {
 
 export class AnimowaneTlo {
     constructor(katalog, ustawienia) {
-        this.katalog = katalog; this.u = ustawienia; this.warstwy = []; this.czas = 0; this.licznik = 0;
-        this.uid = ['animowane-tlo', 'animowane-ile'].map(k => ustawienia.connect(`changed::${k}`, () => this.zbuduj()));
+        this.katalog = katalog; this.u = ustawienia; this.warstwy = []; this.licznik = 0;
+        this.uid = ['animowane-tlo', 'animowane-ile', 'animowane-tempo'].map(k => ustawienia.connect(`changed::${k}`, () => this.zbuduj()));
         this.mid = Main.layoutManager.connect('monitors-changed', () => this.zbuduj());
         this.obraz = new Gio.Settings({schema_id: 'org.gnome.desktop.background'}); this.wyg = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         const fale = () => { if (this.u.get_string('animowane-tlo') === 'krajobraz') this.zbuduj(); };
@@ -53,9 +52,10 @@ export class AnimowaneTlo {
     krajobraz() {
         const ciemny = this.wyg.get_string('color-scheme') === 'prefer-dark', grupa = Main.layoutManager._backgroundGroup;
         const barwy = barwyTapety(this.obraz.get_string(ciemny ? 'picture-uri-dark' : 'picture-uri'), ciemny);
-        this.fale = Main.layoutManager.monitors.map((m, nr) => { const f = new ZywaTapeta(grupa, m, barwy, .8, 'tak'); f.pauza = () => !this.widac(nr); return f; });
+        this.fale = Main.layoutManager.monitors.map((m, nr) => { const f = new ZywaTapeta(grupa, m, barwy, 2.6 * this.tempo, 'tak'); f.pauza = () => { if (!this.widac(nr)) return true; if (LEKKO && f.zegar) f.zegar.wolniej = this.okna(nr) ? 2.5 : 1; return false; }; return f; });
+        const spod = a => { if (!this.fale.some(f => f.aktor === a)) a.hide(); }; grupa.get_children().forEach(spod);   // fale zakrywaja tapete w calosci, wiec nie ma po co jej rysowac
         // powloka dokłada zwykla tapete od nowa po zmianie ustawien; fale maja zostac nad nia
-        this.gid = grupa.connect('child-added', (_g, a) => { if (!this.fale.some(f => f.aktor === a)) for (const f of this.fale) grupa.set_child_above_sibling(f.aktor, null); });
+        this.gid = grupa.connect('child-added', (_g, a) => { if (!this.fale.some(f => f.aktor === a)) { spod(a); for (const f of this.fale) grupa.set_child_above_sibling(f.aktor, null); } });
     }
     zbuduj() {
         this.wyczysc();
@@ -76,10 +76,12 @@ export class AnimowaneTlo {
             Main.layoutManager._backgroundGroup.add_child(w); w.ease({opacity: 255, duration: 1200, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
             this.warstwy.push({w, elementy, m, nr});
         });
-        this.czas = GLib.timeout_add(GLib.PRIORITY_LOW, KROK * (R.wolno ?? 1), () => { this.krok(KROK * (R.wolno ?? 1) / 1000); return GLib.SOURCE_CONTINUE; });
+        this.zegar = new Zegar(dt => { if (LEKKO) this.zegar.wolniej = this.warstwy.some(l => l.aktywna && this.okna(l.nr)) ? 2 : 1; return this.krok(Math.min(dt, .25) * this.tempo); }, KROK * (R.wolno ?? 1), {udzial: .08, max: 250});
         this.krok(0, true);
     }
     // czy na tym monitorze widac tapete; ikony pulpitu to tez okno na caly ekran, ale przezroczyste
+    get tempo() { return this.u.get_int('animowane-tempo') / 100; }
+    okna(nr) { return global.workspace_manager.get_active_workspace().list_windows().some(o => o.get_monitor() === nr && !o.minimized && !o.skip_taskbar && !/^Desktop Icons \d/.test(o.title ?? '')); }
     widac(nr) {
         if (Main.sessionMode.isLocked || Main.overview.visible) return false;
         return !global.workspace_manager.get_active_workspace().list_windows().some(o => o.get_monitor() === nr && !o.minimized && !o.skip_taskbar && !/^Desktop Icons \d/.test(o.title ?? '') && (o.is_fullscreen() || o.is_maximized?.()));
@@ -89,8 +91,10 @@ export class AnimowaneTlo {
             const grupa = Main.layoutManager._backgroundGroup;
             for (const l of this.warstwy) { l.aktywna = this.widac(l.nr); if (grupa.get_last_child()?.get_parent() && !this.warstwy.some(x => x.w === grupa.get_last_child())) grupa.set_child_above_sibling(l.w, null); }
         }
+        let ruszone = false;
         for (const l of this.warstwy) {
             if (!l.aktywna && !zawsze) continue;
+            ruszone = true;
             for (const e of l.elementy) {
                 this.rodzaj.ruch(e, l.m.width, l.m.height, dt);
                 e.aktor.set_position(Math.round(e.x), Math.round(e.y));
@@ -98,7 +102,8 @@ export class AnimowaneTlo {
                 if (e.va) e.aktor.rotation_angle_z = e.a;
             }
         }
+        return ruszone;
     }
-    wyczysc() { if (this.gid) Main.layoutManager._backgroundGroup.disconnect(this.gid); this.gid = 0; for (const f of this.fale ?? []) f.zniszcz(); this.fale = []; if (this.czas) GLib.source_remove(this.czas); this.czas = 0; for (const l of this.warstwy) l.w.destroy(); this.warstwy = []; }
+    wyczysc() { if (this.gid) { Main.layoutManager._backgroundGroup.disconnect(this.gid); Main.layoutManager._backgroundGroup.get_children().forEach(a => a.show()); } this.gid = 0; for (const f of this.fale ?? []) f.zniszcz(); this.fale = []; this.zegar?.stop(); this.zegar = null; for (const l of this.warstwy) l.w.destroy(); this.warstwy = []; }
     zniszcz() { this.wyczysc(); this.uid.forEach(i => this.u.disconnect(i)); this.oid.forEach(i => this.obraz.disconnect(i)); this.wyg.disconnect(this.wid); Main.layoutManager.disconnect(this.mid); }
 }

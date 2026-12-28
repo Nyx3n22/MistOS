@@ -126,11 +126,12 @@ def rozruch(u, efi, inne, glowna):
         t = re.sub(rf'^#?\s*{k}=.*\n', '', t, flags=re.M) + f'{k}={v}\n'
     pisz('/etc/default/grub', t); ch('/usr/lib/mistos/ekran-jezyk', dobre=(0, 1, 127)); ch('update-initramfs', '-u', '-k', 'all'); mow(p=94, k='rozruch')
     if efi:
-        nv = [] if os.path.isdir('/sys/firmware/efi/efivars') and os.listdir('/sys/firmware/efi/efivars') else ['--no-nvram']
+        nv = [] if os.path.isdir('/sys/firmware/efi/efivars') and os.listdir('/sys/firmware/efi/efivars') else ['--no-nvram']; z, c = CEL + '/boot/efi/EFI/ubuntu', CEL + '/boot/efi/EFI/BOOT'
+        cudzy = inne and os.path.exists(c + '/BOOTX64.EFI')   # zapasowy plik startowy Windowsa zostaje taki, jaki byl, teraz i przy aktualizacjach
+        if cudzy: nv.append('--no-extra-removable'); ch('debconf-set-selections', wejscie='grub-efi-amd64 grub2/no_efi_extra_removable boolean true\n', dobre=(0, 1))
         try: ch('grub-install', '--target=x86_64-efi', '--efi-directory=/boot/efi', '--bootloader-id=ubuntu', '--recheck', *nv)
-        except Blad: ch('grub-install', '--target=x86_64-efi', '--efi-directory=/boot/efi', '--bootloader-id=ubuntu', '--recheck', '--no-nvram')   # niektore plyty nie pozwalaja dopisac wpisu
-        z, c = CEL + '/boot/efi/EFI/ubuntu', CEL + '/boot/efi/EFI/BOOT'   # zapasowa sciezka: plyty, ktore gubia wpisy, i dysk przelozony do innego komputera
-        if not inne or not os.path.exists(c + '/BOOTX64.EFI'):
+        except Blad: ch('grub-install', '--target=x86_64-efi', '--efi-directory=/boot/efi', '--bootloader-id=ubuntu', '--recheck', *{*nv, '--no-nvram'})   # niektore plyty nie pozwalaja dopisac wpisu
+        if not cudzy:   # zapasowa sciezka: plyty, ktore gubia wpisy, i dysk przelozony do innego komputera
             os.makedirs(c, exist_ok=True); shim = os.path.exists(z + '/shimx64.efi'); shutil.copyfile(z + ('/shimx64.efi' if shim else '/grubx64.efi'), c + '/BOOTX64.EFI')
             for n in ('grubx64.efi', 'mmx64.efi'): shim and os.path.exists(f'{z}/{n}') and shutil.copyfile(f'{z}/{n}', f'{c}/{n}')
     else: ch('grub-install', '--target=i386-pc', '--recheck', u['dysk'])

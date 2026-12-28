@@ -20,9 +20,9 @@ STYL = """
 .web entry.adres { border-radius: 99px; min-height: 36px; background: alpha(currentColor, .07); border: none; padding: 0 6px 0 10px; font-size: 14.5px; } .web entry.adres:focus-within { background: var(--view-bg-color); }
 .web entry.adres > progress > trough > progress { background: var(--accent-bg-color); border-radius: 99px; min-height: 2px; }
 .web .zakladki { padding: 0 8px 6px; } .web .zakladki button { padding: 3px 11px; border-radius: 9px; font-weight: 500; font-size: 13px; min-height: 24px; }
-.web .dymek-stanu { background: var(--popover-bg-color); border-radius: 0 9px 0 0; padding: 4px 12px; font-size: 12.5px; box-shadow: 0 0 0 1px alpha(currentColor, .1); }
-.web.prywatne headerbar, .web.prywatne .pasek, .web.prywatne .zakladki { background: #2b2933; color: #f2f0fa; } .web.prywatne entry.adres, .web.prywatne entry.adres:focus-within { background: rgba(255,255,255,.13); color: #f2f0fa; } .web .znak-prywatne { background: alpha(currentColor, .14); border-radius: 99px; padding: 4px 12px; font-size: 12.5px; font-weight: 600; }
-.web .podpowiedz { padding: 7px 10px; } .web .podpowiedz .url { font-size: 12.5px; opacity: .6; }
+.web .dymek-stanu { background: var(--popover-bg-color); border-radius: 0 9px 0 0; padding: 4px 12px; font-size: 13px; box-shadow: 0 0 0 1px alpha(currentColor, .1); }
+.web.prywatne headerbar, .web.prywatne .pasek, .web.prywatne .zakladki { background: #2b2933; color: #f2f0fa; } .web.prywatne entry.adres, .web.prywatne entry.adres:focus-within { background: rgba(255,255,255,.13); color: #f2f0fa; } .web .znak-prywatne { background: alpha(currentColor, .14); border-radius: 99px; padding: 4px 12px; font-size: 13px; font-weight: 600; }
+.web .podpowiedz { padding: 7px 10px; } .web .podpowiedz .url { font-size: 13px; opacity: .6; }
 .web .pobranie { padding: 9px 4px; }
 """
 def ikona(n, opis, klik=None, **kw):
@@ -124,7 +124,9 @@ class Okno(Adw.ApplicationWindow):
         self.karty = Adw.TabView(vexpand=True); self.karty.connect('notify::selected-page', lambda *_x: self.odswiez()); self.karty.connect('close-page', self.zamykana); self.karty.connect('create-window', lambda _v: self.nowe(self.prywatne).karty)
         self.karty.connect('page-attached', lambda _v, p, _n: setattr(p.get_child(), 'okno', self)); m = Gio.Menu(); [m.append(n, 'win.' + a) for n, a in ((_('Powiel kartę'), 'powiel'), (_('Zamknij pozostałe'), 'zamknij-inne'))]; self.karty.set_menu_model(m)
         t = Adw.TabBar(view=self.karty, autohide=False, expand_tabs=False, hexpand=True); t.set_end_action_widget(ikona('list-add-symbolic', _('Nowa karta (Ctrl+T)'), lambda: self.karta(fokus=True)))
-        g = Adw.HeaderBar(title_widget=t); prywatne and g.pack_start(Gtk.Label(label=_('Prywatne'), valign=Gtk.Align.CENTER, css_classes=['znak-prywatne']))
+        b = Gtk.Box(); prywatne and b.append(Gtk.Label(label=_('Prywatne'), valign=Gtk.Align.CENTER, css_classes=['znak-prywatne']))   # Adw.HeaderBar trzyma karty na srodku i zostawia pusty rog z lewej
+        for x in (Gtk.WindowControls(side=Gtk.PackType.START), t, Gtk.WindowControls(side=Gtk.PackType.END)): b.append(x)
+        g = Gtk.Box(css_name='headerbar'); g.append(Gtk.WindowHandle(child=b, hexpand=True))
         # pasek z adresem
         self.wst, self.dal, self.odn = ikona('go-previous-symbolic', _('Wstecz'), lambda: self.w() and self.w().go_back()), ikona('go-next-symbolic', _('Dalej'), lambda: self.w() and self.w().go_forward()), ikona('view-refresh-symbolic', _('Odśwież'), self.odswiez_strone)
         self.pole = Gtk.Entry(hexpand=True, placeholder_text=_('Szukaj albo wpisz adres'), input_purpose=Gtk.InputPurpose.URL); self.pole.add_css_class('adres'); self.pole.connect('activate', lambda _e: self.idz()); self.pole.connect('icon-press', self.ikona_pola); self.pole.connect('changed', self.podpowiadaj)

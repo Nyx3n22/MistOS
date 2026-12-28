@@ -5,4 +5,4 @@ Comment=Przygotowuje model MistAI, zeby szybciej sie otwieral
 Exec=sh -c 'test -z "$MISTOS_LEKKO" && ls "$HOME/.local/share/mistos/ai/"*.gguf >/dev/null 2>&1 && exec systemd-run --user --scope --quiet --collect --slice=mistai.slice -- ionice -c3 nice -n 15 mistos-ai --w-tle'
 Icon=mistos-ai
 NoDisplay=true
-X-GNOME-Autostart-Delay=40
+X-GNOME-Autostart-Delay=150

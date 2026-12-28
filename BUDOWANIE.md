@@ -9,14 +9,14 @@ sudo ./build.sh              # wszystko od zera
 sudo SZYBKO=1 ./build.sh     # po zmianach w plikach, dużo szybciej
 ```
 
-Wynik: `MistOS-WERSJA-amd64.iso`. Wersję ustawia zmienna `VERSION` w `build.sh`, a opis zmian plik `pakiet/nowosci-WERSJA`.
+Wynik: `MistOS-WERSJA-amd64.iso`. Sam obraz (start w UEFI, także z Secure Boot, i w BIOS) składa `obraz.sh`; Secure Boot działa dzięki podpisanym plikom shim i GRUB z Ubuntu. Wersję ustawia zmienna `VERSION` w `build.sh`, a opis zmian plik `pakiet/nowosci-WERSJA`.
 
 ## Sam pakiet z systemem MistOS
 
 Wygląd i programy MistOS są jednym pakietem `mistos-system`, który da się zainstalować na działającym systemie:
 
 ```bash
-./pakiet.sh 0.5 wynik "$(cat pakiet/nowosci-0.5)"
+./pakiet.sh 0.6 wynik "$(cat pakiet/nowosci-0.6)"
 ```
 
 Budowanie zatrzyma się, jeśli brakuje któregoś pliku z listy `pakiet/musi-byc`. Gdy istnieje klucz `klucz/aktualizacje.key` (Ed25519), powstaje też podpisany plik `.mistos` dla MistUpdate.
@@ -43,12 +43,14 @@ Budowanie zatrzyma się, jeśli brakuje któregoś pliku z listy `pakiet/musi-by
 |---|---|
 | Ustawienia i MistUpdate | `centrum.py`, `panele.py`, `personalizacja.py` |
 | MistStore | `sklep.py`, `sklep_*.py`, `oceny.py`, `profil.py` |
+| Ustawienia: urządzenia, sieć, konta i skróty | `panele_wiecej.py`, `klawisze.py`, `konto*.py` |
 | MistAI | `mistai.py`, `silnik_ai.py`, `zalaczniki.py`, `obrazy.py` |
 | MistCode | `kod.py`, `kod_*.py`; podpowiedzi i błędy liczy osobny proces `kod_pomoc.py` |
 | Menedżer zadań | `zadania.py`, pomiary w `zadania_dane.py` |
 | Okno wyboru plików | `wybor.py`; dla innych programów portal `wybor_portal.py` |
 | Właściwości | `wlasciwosci.py`, `wlasc_*.py`, `plik_*.py` |
-| Terminal | `terminal.py`, `terminal_motywy.py`, `terminal.bash`, `/usr/bin/mist` |
+| Terminal | `terminal.py`, `terminal_motywy.py`, `terminal.bash`, `/usr/bin/mist`, spis poleceń `polecenia.py` |
+| Menedżer urządzeń, Kosz | `urzadzenia*.py`, `kosz.py` |
 | MistWeb, MistFoto, Skyfold | `mistweb*.py`, `foto*.py`, `skyfold*.py` |
 | Wspólny wygląd | `styl.py`, `wspolne.py` |
 | Teksty po angielsku | `tlumaczenia.py` |
@@ -60,7 +62,7 @@ MistUpdate może sam pobierać nowe wersje z podpisanego kanału. Bez tej konfig
 1. `sudo apt install apt-utils gnupg git`, potem `./wydaj.sh klucz`. Zrób kopię klucza z `~/.gnupg`.
 2. Utwórz publiczne repozytorium na aktualizacje i włącz w nim GitHub Pages.
 3. Wpisz jego adres w `kanal/kanal.conf` i zbuduj obraz od nowa.
-4. Każde kolejne wydanie: `./wydaj.sh 0.5 "Co nowego"`.
+4. Każde kolejne wydanie: `./wydaj.sh 0.6 "Co nowego"`.
 
 ## Jak to działa w środku
 

@@ -25,11 +25,11 @@ window.term { background: none; }
 .term tabbar tab { min-height: 32px; border-radius: 10px; margin: 5px 2px; padding: 0 4px 0 10px; transition: background 140ms; }
 .term tabbar tab button { min-width: 22px; min-height: 22px; padding: 0; border-radius: 7px; }
 .term .pasek-prawy button, .term .pasek-prawy menubutton > button { min-width: 34px; min-height: 34px; padding: 0; border-radius: 10px; }
-.term .plakietka { font-size: 12.5px; font-weight: 700; padding: 5px 12px; border-radius: 99px; background: #c23a44; color: #fff; }
+.term .plakietka { font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 99px; background: #c23a44; color: #fff; }
 .term .szukajka { padding: 6px 8px; border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.28); margin: 10px 18px; }
 .term .szukajka entry { min-width: 220px; }
 .term scrollbar { background: none; border: none; } .term scrollbar slider { min-width: 5px; }
-.term .komendy row { border-radius: 10px; padding: 7px 10px; } .term .komendy .nazwa { font-family: monospace; font-weight: 700; } .term .komendy .opis { font-size: 12.5px; opacity: .68; }
+.term .komendy row { border-radius: 10px; padding: 7px 10px; } .term .komendy .nazwa { font-family: monospace; font-weight: 700; } .term .komendy .opis { font-size: 13px; opacity: .68; }
 .term .mini { border-radius: 12px; padding: 4px; } .term .mini:checked { outline: 2px solid var(--accent-bg-color); outline-offset: 1px; }
 vte-terminal { padding: 14px 18px 10px 18px; background: none; }
 """

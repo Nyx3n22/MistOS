@@ -15,7 +15,7 @@
 .overview-tile { border-radius: 20px; transition-duration: 180ms; font-weight: 500; }
 .search-section-content { border-radius: 22px; }
 .app-folder-dialog, .workspace-background { border-radius: 26px; }
-.osd-window { border-radius: 99px; }
+.osd-window { border-radius: 99px; margin-bottom: 100px; }
 .switcher-list { border-radius: 24px; }
 .dash-label { border-radius: 10px; font-weight: 600; padding: 6px 12px; }
 
@@ -26,14 +26,14 @@
 .quick-toggle.mist-kafelek > StBoxLayout, .mist-kafelek .quick-toggle > StBoxLayout { spacing: 11px; padding: 7px 10px 7px 12px; }
 .mist-kafelek .quick-toggle-icon { border-radius: 99px; padding: 10px; icon-size: 17px; transition-duration: 160ms; }
 .mist-kafelek .quick-toggle-title { font-size: 10.5pt; font-weight: 600; }
-.mist-kafelek .quick-toggle-subtitle { font-size: 9pt; font-weight: 500; }
+.mist-kafelek .quick-toggle-subtitle { font-size: 10pt; font-weight: 500; }
 .mist-kafelek .quick-toggle-menu-button { border-radius: 99px; padding: 7px; margin: 14px 9px 14px 0; min-width: 18px; }
 .mist-kafelek .quick-toggle-menu-button StIcon { icon-size: 14px; }
 .mist-konto { border-radius: 99px; padding: 4px 14px 4px 4px; transition-duration: 160ms; }
 .mist-konto-rzad { spacing: 9px; } .mist-konto-awatar { border-radius: 99px; }
 .mist-konto-nazwa { font-weight: 700; font-size: 10.5pt; max-width: 190px; }
 .quick-settings-system-item > StBoxLayout { spacing: 8px; }
-.mist-suwak-procent { font-size: 9.5pt; font-weight: 600; min-width: 38px; text-align: right; }
+.mist-suwak-procent { font-size: 10pt; font-weight: 600; min-width: 38px; text-align: right; }
 .quick-slider .slider-bin { border-radius: 14px; }
 .mist-menu-ikona { icon-size: 16px; margin-right: 10px; margin-left: 2px; }
 
@@ -53,13 +53,14 @@
 .mist-start-link { border-radius: 99px; padding: 6px 15px; font-weight: 600; transition-duration: 160ms; }
 .mist-start-tresc { padding: 6px 0 14px; }
 .mist-start-litera { font-weight: 700; font-size: 10.5pt; padding: 10px 14px 2px; }
-.mist-kafel { width: 88px; border-radius: 14px; padding: 12px 4px 10px; margin: 2px 3px; transition-duration: 140ms; }
-.mist-kafel-nazwa { font-size: 9.5pt; font-weight: 500; padding-top: 7px; width: 82px; height: 37px; text-align: center; }
-.mist-wiersz { border-radius: 13px; padding: 9px 14px; margin: 2px 0; transition-duration: 140ms; }
+.mist-kafel { padding: 0; margin: 0; } .mist-kafel:hover, .mist-kafel:focus, .mist-kafel:active { background-color: transparent; box-shadow: none; }
+.mist-kafel-pole { border-radius: 12px; padding: 7px 4px 6px; margin: 2px; transition-duration: 120ms; }
+.mist-kafel-nazwa { font-size: 10pt; font-weight: 500; padding-top: 5px; text-align: center; }
+.mist-wiersz { border-radius: 11px; padding: 6px 11px; margin: 1px 0; transition-duration: 140ms; }
 .mist-wiersz StBoxLayout { spacing: 14px; }
 .mist-wiersz StBoxLayout StBoxLayout { spacing: 1px; }
 .mist-wiersz-tytul { font-weight: 600; font-size: 11pt; }
-.mist-wiersz-opis { font-size: 9.5pt; }
+.mist-wiersz-opis { font-size: 10pt; }
 .mist-wiersz-ikona { padding: 4px; }
 .mist-start-dol { spacing: 8px; padding: 12px 6px 4px; }
 .mist-start-konto { font-weight: 600; padding: 0 6px; }
@@ -69,31 +70,30 @@
 
 /* Wybor w Ustawieniach: zaokraglenia */
 .mist-rog-duze .popup-menu-content, .mist-rog-duze .quick-settings, .mist-rog-duze .datemenu-popover, .mist-rog-duze .mist-start-okno, .mist-rog-duze .modal-dialog, .mist-rog-duze .quick-toggle-menu { border-radius: 32px; }
-.mist-rog-duze .mist-kafelek, .mist-rog-duze .mist-kafelek .quick-toggle, .mist-rog-duze .message, .mist-rog-duze .notification-banner, .mist-rog-duze .mist-kafel { border-radius: 24px; }
+.mist-rog-duze .mist-kafelek, .mist-rog-duze .mist-kafelek .quick-toggle, .mist-rog-duze .message, .mist-rog-duze .notification-banner, .mist-rog-duze .mist-kafel-pole { border-radius: 24px; }
 .mist-rog-duze .popup-menu-item, .mist-rog-duze .mist-wiersz, .mist-rog-duze .mist-start-pole, .mist-rog-duze .mist-start-akcja, .mist-rog-duze .modal-dialog-button, .mist-rog-duze .modal-dialog StEntry { border-radius: 20px; }
 .mist-rog-male .popup-menu-content, .mist-rog-male .quick-settings, .mist-rog-male .datemenu-popover, .mist-rog-male .mist-start-okno, .mist-rog-male .modal-dialog, .mist-rog-male .quick-toggle-menu { border-radius: 9px; }
-.mist-rog-male .mist-kafelek, .mist-rog-male .mist-kafelek .quick-toggle, .mist-rog-male .message, .mist-rog-male .notification-banner, .mist-rog-male .mist-kafel { border-radius: 6px; }
+.mist-rog-male .mist-kafelek, .mist-rog-male .mist-kafelek .quick-toggle, .mist-rog-male .message, .mist-rog-male .notification-banner, .mist-rog-male .mist-kafel-pole { border-radius: 6px; }
 .mist-rog-male .popup-menu-item, .mist-rog-male .mist-wiersz, .mist-rog-male .mist-start-pole, .mist-rog-male .mist-start-akcja, .mist-rog-male .modal-dialog-button, .mist-rog-male .modal-dialog StEntry { border-radius: 6px; }
 .mist-rog-male .mist-szukaj, .mist-rog-male .mist-start-link, .mist-rog-male .mist-start-przycisk { border-radius: 7px; }
 
 /* ---- nakladka do gier: zawsze ciemne szklo, bo lezy na obrazie gry ---- */
 .mist-nakladka { background-color: rgba(8,8,10,.46); color: #f5f5f7; }
-.mist-nakl-panel { background-color: rgba(26,26,29,.93); border: 1px solid rgba(255,255,255,.10); border-radius: 20px; box-shadow: 0 10px 34px rgba(0,0,0,.45); }
+.mist-nakl-panel { color: #f5f5f7; background-color: rgba(26,26,29,.93); border: 1px solid rgba(255,255,255,.10); border-radius: 20px; box-shadow: 0 10px 34px rgba(0,0,0,.45); }
 .mist-nakl-pasek { margin-top: 26px; padding: 8px 12px; spacing: 6px; } .mist-nakl-dol { margin-bottom: 34px; padding: 8px 10px; spacing: 4px; }
 .mist-nakl-lewa { margin-left: 28px; width: 300px; padding: 18px 16px; spacing: 10px; } .mist-nakl-prawa { margin-right: 28px; width: 300px; padding: 18px 16px; spacing: 10px; }
 .mist-nakl-start { spacing: 6px; } .mist-nakl-start .mist-start-przycisk { border-radius: 12px; padding: 4px; } .mist-nakl-start .mist-start-przycisk:hover, .mist-nakl-start .mist-start-przycisk:checked { background-color: rgba(255,255,255,.14); }
 .mist-nakl-start .mist-szukaj { background-color: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.12); border-radius: 99px; color: #f5f5f7; padding: 8px 18px; min-width: 120px; } .mist-nakl-start .mist-szukaj:hover { background-color: rgba(255,255,255,.18); } .mist-nakl-start .mist-szukaj StBoxLayout { spacing: 9px; }
 .mist-nakl-kreska { width: 1px; height: 34px; background-color: rgba(255,255,255,.14); margin: 0 6px; }
 .mist-nakl-guzik { border-radius: 13px; padding: 7px 10px; min-width: 40px; color: #f5f5f7; transition-duration: 120ms; } .mist-nakl-guzik:hover, .mist-nakl-guzik:focus { background-color: rgba(255,255,255,.13); } .mist-nakl-guzik:active { background-color: rgba(255,255,255,.22); } .mist-nakl-guzik:checked { background-color: #f5f5f7; color: #1d1d1f; } .mist-nakl-guzik StBoxLayout { spacing: 4px; }
-.mist-nakl-podpis { font-size: 11.5px; font-weight: 500; } .mist-nakl-zegar { font-size: 21px; font-weight: 700; padding: 0 8px; }
+.mist-nakl-podpis { font-size: 12.5px; font-weight: 500; } .mist-nakl-zegar { font-size: 21px; font-weight: 700; padding: 0 8px; }
 .mist-nakl-tytul { font-size: 17px; font-weight: 700; } .mist-nakl-cichy { font-size: 12.5px; color: rgba(255,255,255,.62); } .mist-nakl-fps { font-size: 44px; font-weight: 800; padding-right: 10px; }
 .mist-nakl-miara { spacing: 6px; padding-top: 2px; font-size: 13.5px; font-weight: 500; } .mist-nakl-liczba { font-size: 13px; font-weight: 600; font-feature-settings: "tnum"; } .mist-nakl-tor { background-color: rgba(255,255,255,.13); border-radius: 99px; height: 6px; } .mist-nakl-wypelnienie { background-color: #f5f5f7; border-radius: 99px; }
 .mist-nakl-profile { spacing: 6px; padding-top: 8px; } .mist-nakl-profil { border-radius: 10px; padding: 8px 4px; font-size: 12.5px; font-weight: 600; background-color: rgba(255,255,255,.09); color: #f5f5f7; } .mist-nakl-profil:hover { background-color: rgba(255,255,255,.16); } .mist-nakl-profil:checked { background-color: #f5f5f7; color: #1d1d1f; }
 .mist-nakl-suwaki { spacing: 12px; } .mist-nakl-suwak { spacing: 5px; } .mist-nakl-suwak > StBoxLayout { spacing: 8px; } .mist-nakl-nazwa { font-size: 13.5px; font-weight: 600; } .mist-nakl-cisz { border-radius: 9px; padding: 4px; color: #f5f5f7; } .mist-nakl-cisz:hover { background-color: rgba(255,255,255,.14); }
 .mist-nakl-prawa .slider { height: 18px; -barlevel-height: 6px; -barlevel-background-color: rgba(255,255,255,.16); -barlevel-active-background-color: #f5f5f7; -barlevel-overdrive-color: #f5f5f7; -slider-handle-radius: 8px; color: #ffffff; }
 .mist-nakl-muzyka { spacing: 8px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.10); } .mist-nakl-utwor { spacing: 12px; } .mist-nakl-okladka { border-radius: 10px; background-color: rgba(255,255,255,.08); } .mist-nakl-sterowanie { spacing: 6px; }
-.mist-licznik { background-color: rgba(12,12,14,.74); border-radius: 11px; padding: 6px 12px; spacing: 14px; color: #ffffff; } .mist-licznik-pole { spacing: 5px; } .mist-licznik-nazwa { font-size: 11px; font-weight: 600; color: rgba(255,255,255,.62); } .mist-licznik-liczba { font-size: 13.5px; font-weight: 700; font-feature-settings: "tnum"; min-width: 22px; }
-.mist-nagranie { color: #ffffff; background-color: #d23b45; border-radius: 99px; margin: 5px 4px; padding: 0 10px; font-weight: 600; } .mist-nagranie:hover { background-color: #b92f39; } .mist-nagranie StBoxLayout { spacing: 6px; }
+.mist-licznik { background-color: rgba(12,12,14,.74); border-radius: 11px; padding: 6px 12px; spacing: 14px; color: #ffffff; } .mist-licznik-pole { spacing: 5px; } .mist-licznik-nazwa { font-size: 12px; font-weight: 600; color: rgba(255,255,255,.62); } .mist-licznik-liczba { font-size: 13.5px; font-weight: 700; font-feature-settings: "tnum"; min-width: 22px; }
 
 /* ---- przewijanie w Starcie i wyszukiwarce: cienki pasek w osobnej kolumnie, nigdy na nazwach ---- */
 .mist-przewijanie { padding: 0; } .mist-przewijanie StScrollBar { width: 14px; padding: 4px 3px; } .mist-przewijanie StScrollBar StBin#trough { background-color: transparent; border-radius: 99px; } .mist-przewijanie StScrollBar StButton#vhandle { border-radius: 99px; margin: 0; min-height: 30px; }
@@ -102,7 +102,7 @@
 /* pulpity: numery w lewym gornym rogu i podglady */
 .mist-pulpity, .mist-pulpity:hover, .mist-pulpity:active { background-color: transparent !important; box-shadow: none !important; -natural-hpadding: 4px; -minimum-hpadding: 4px; }
 .mist-pulpity-rzad { spacing: 3px; }
-.mist-pulpit-nr { min-width: 20px; height: 20px; border-radius: 7px; font-size: 12px; font-weight: 600; text-align: center; padding: 0 3px; background-color: transparent; transition-duration: 120ms; }
+.mist-pulpit-nr { min-width: 20px; height: 20px; border-radius: 7px; font-size: 12.5px; font-weight: 600; text-align: center; padding: 0 3px; background-color: transparent; transition-duration: 120ms; }
 .mist-pulpit-nr:hover, .mist-pulpit-nr:focus { background-color: rgba(128,128,134,.24); } .mist-pulpit-nr:checked { background-color: rgba(128,128,134,.40); font-weight: 700; }
 .mist-pulpity-menu .popup-menu-content { padding: 14px; } .mist-pulpity-karty { spacing: 12px; } .mist-pulpit-karta { spacing: 6px; }
 .mist-pulpit-obraz { border-radius: 12px; padding: 3px; border: 2px solid transparent; } .mist-pulpit-obraz:hover, .mist-pulpit-obraz:focus { border-color: rgba(128,128,134,.55); } .mist-pulpit-obraz:checked { border-color: #f5f5f7; } .mist-jasny .mist-pulpit-obraz:checked { border-color: #1d1d1f; }
@@ -113,23 +113,19 @@
 /* programy na pasku: styl Windows */
 .mist-pasek-windows .overview-tile, .mist-pasek-windows .overview-tile:hover, .mist-pasek-windows .overview-tile:focus, .mist-pasek-windows .overview-tile:active, .mist-pasek-windows .overview-tile:checked { background-color: transparent; box-shadow: none; }
 .mist-pasek-windows .overview-tile .overview-icon { border-radius: 9px; transition-duration: 120ms; } .mist-pasek-windows .overview-tile:hover .overview-icon { background-color: rgba(140,140,146,.24); } .mist-pasek-windows .overview-tile.focused .overview-icon { background-color: rgba(140,140,146,.20); } .mist-pasek-windows .overview-tile.focused:hover .overview-icon { background-color: rgba(140,140,146,.34); }
-.mist-pasek-windows .app-grid-running-dot { width: 7px; height: 3px; border-radius: 99px; background-color: rgba(128,128,134,.95); offset-y: 0; margin-bottom: 3px; } .mist-pasek-windows .overview-tile.focused .app-grid-running-dot { width: 18px; }
 .mist-pasek-mac .overview-tile, .mist-pasek-mac .overview-tile:hover, .mist-pasek-mac .overview-tile:focus, .mist-pasek-mac .overview-tile:active, .mist-pasek-mac .overview-tile:checked, .mist-pasek-mac .overview-tile .overview-icon, .mist-pasek-mac .overview-tile:hover .overview-icon { background-color: transparent; box-shadow: none; }
-/* kropka stoi w wolnym pasie pod ikona: offset-y zeruje przesuniecie, ktore wciagalo ja na ikone */
-.mist-pasek-mac .app-grid-running-dot { width: 5px; height: 5px; border-radius: 99px; background-color: rgba(235,235,240,.62); offset-y: 0; margin-bottom: 0; } .mist-pasek-mac .overview-tile.focused .app-grid-running-dot { background-color: rgba(255,255,255,.98); }
-.mist-jasny .mist-pasek-mac .app-grid-running-dot, .mist-pasek-mac.mist-jasny .app-grid-running-dot { background-color: rgba(60,60,67,.55); } .mist-jasny .mist-pasek-mac .overview-tile.focused .app-grid-running-dot, .mist-pasek-mac.mist-jasny .overview-tile.focused .app-grid-running-dot { background-color: rgba(20,20,22,.92); }
 .mist-podglad { background-color: rgba(38,38,41,.97); border: 1px solid rgba(255,255,255,.10); border-radius: 14px; padding: 7px; spacing: 5px; box-shadow: 0 8px 26px rgba(0,0,0,.30); color: #f5f5f7; } .mist-jasny .mist-podglad { background-color: rgba(250,250,252,.98); border-color: rgba(0,0,0,.10); color: #1d1d1f; box-shadow: 0 8px 26px rgba(0,0,0,.18); }
 .mist-podglad-okno { border-radius: 10px; padding: 8px; font-size: 12.5px; font-weight: 500; } .mist-podglad-okno:hover { background-color: rgba(128,128,134,.22); } .mist-podglad-okno:checked { background-color: rgba(128,128,134,.14); } .mist-podglad-x { border-radius: 7px; padding: 4px; } .mist-podglad-x:hover { background-color: #d13438; color: #fff; }
-.mist-pasek-mac .mist-pasek { margin-bottom: 5px; } .mist-pasek-mac .mist-start-przycisk, .mist-pasek-mac .mist-start-przycisk:hover, .mist-pasek-mac .mist-start-przycisk:focus, .mist-pasek-mac .mist-start-przycisk:checked, .mist-pasek-mac .na-jasnym .mist-start-przycisk:hover, .mist-pasek-mac .na-jasnym .mist-start-przycisk:checked { background-color: transparent; }
+.mist-pasek-mac .mist-start-przycisk, .mist-pasek-mac .mist-start-przycisk:hover, .mist-pasek-mac .mist-start-przycisk:focus, .mist-pasek-mac .mist-start-przycisk:checked, .mist-pasek-mac .na-jasnym .mist-start-przycisk:hover, .mist-pasek-mac .na-jasnym .mist-start-przycisk:checked { background-color: transparent; }
 .mist-pasek-mac .mist-szukaj.sama-ikona { width: 46px; height: 46px; padding: 0; margin: 0 4px; border-radius: 13px; background-color: rgba(128,128,134,.24); border: none; } .mist-pasek-mac .mist-szukaj.sama-ikona:hover, .mist-pasek-mac .mist-szukaj.sama-ikona:focus { background-color: rgba(128,128,134,.42); } .mist-pasek-mac .mist-szukaj.sama-ikona StIcon { icon-size: 22px; margin: 0 12px; } .mist-pasek-mac .na-jasnym .mist-szukaj.sama-ikona, .mist-pasek-mac .na-jasnym .mist-szukaj.sama-ikona StIcon, .mist-pasek.na-jasnym .mist-szukaj.sama-ikona StIcon { color: #1d1d1f; }
 
 /* dymek osiagniecia */
 .mist-osiagniecie { width: 350px; padding: 14px; spacing: 14px; border-radius: 18px; background-color: rgba(28,28,30,.98); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 10px 34px rgba(0,0,0,.42); color: #f5f5f7; } .mist-osiagniecie:hover { background-color: rgba(44,44,47,.98); }
-.mist-osiag-ikona { width: 52px; height: 52px; border-radius: 14px; color: #fff; } .mist-osiag-nad { font-size: 12px; color: rgba(245,245,247,.62); } .mist-osiag-nazwa { font-size: 15.5px; font-weight: 700; } .mist-osiag-opis { font-size: 13px; color: rgba(245,245,247,.80); } .mist-osiag-xp { font-size: 13px; font-weight: 700; color: #f0c04a; }
+.mist-osiag-ikona { width: 52px; height: 52px; border-radius: 14px; color: #fff; } .mist-osiag-nad { font-size: 12.5px; color: rgba(245,245,247,.62); } .mist-osiag-nazwa { font-size: 15.5px; font-weight: 700; } .mist-osiag-opis { font-size: 13px; color: rgba(245,245,247,.80); } .mist-osiag-xp { font-size: 13px; font-weight: 700; color: #f0c04a; }
 .mist-osiag-morski { background-color: #2f9e9b; } .mist-osiag-niebieski { background-color: #3b82e0; } .mist-osiag-fiolet { background-color: #8659d6; } .mist-osiag-roz { background-color: #d6568f; } .mist-osiag-pomarancz { background-color: #e67e34; } .mist-osiag-zielony { background-color: #37a35d; } .mist-osiag-czerwony { background-color: #d94a52; } .mist-osiag-zolty { background-color: #d3a019; } .mist-osiag-szary { background-color: #74777e; }
 /* cien menu bez widocznej krawedzi: mocniejszy konczyl sie prostokatem */
 .popup-menu-content { box-shadow: 0 3px 14px rgba(0,0,0,.085) !important; }
-.mist-nakl-wykres { height: 46px; } .mist-nakl-skrot { font-size: 10.5px; color: rgba(255,255,255,.50); } .mist-nakl-guzik:checked .mist-nakl-skrot { color: rgba(0,0,0,.55); }
+.mist-nakl-wykres { height: 46px; } .mist-nakl-skrot { font-size: 12px; color: rgba(255,255,255,.50); } .mist-nakl-guzik:checked .mist-nakl-skrot { color: rgba(0,0,0,.55); }
 /* rozmowa glosowa */
 .mist-awatar { border-radius: 99px; background-color: rgba(255,255,255,.16); color: #f5f5f7; font-weight: 700; border: 2px solid transparent; } .mist-awatar.kwadrat { border-radius: 13px; } .mist-awatar.mowi { border-color: #3ddc78; } .mist-awatar.dzwoni { border-color: #3ddc78; }
 .mist-rozmowa { width: 480px; margin-bottom: 152px; padding: 14px 16px; spacing: 12px; } .mist-rozm-glowa { spacing: 12px; } .mist-rozm-osoby { spacing: 2px; } .mist-rozm-osoba { spacing: 10px; border-radius: 12px; padding: 4px 8px; } .mist-rozm-osoba:hover { background-color: rgba(255,255,255,.07); } .mist-rozm-osoba .mist-nakl-nazwa.mowi { color: #6ff0a0; }
@@ -139,5 +135,45 @@
 .mist-rozm-polacz { border-radius: 12px; padding: 10px 14px; background-color: rgba(88,101,242,.88); color: #ffffff; font-size: 13.5px; font-weight: 600; } .mist-rozm-polacz:hover, .mist-rozm-polacz:focus { background-color: rgba(108,120,250,1); }
 .mist-glosy { spacing: 5px; } .mist-glos { spacing: 8px; padding: 3px 11px 3px 3px; border-radius: 99px; background-color: rgba(14,14,16,.62); color: #f5f5f7; } .mist-glos-nazwa { font-size: 13px; font-weight: 600; }
 .mist-dzwoni { padding: 14px 16px; spacing: 14px; min-width: 460px; color: #f5f5f7; } .mist-dzwoni-guzik { border-radius: 99px; padding: 10px 17px; color: #ffffff; font-weight: 600; font-size: 13.5px; } .mist-dzwoni-guzik StBoxLayout { spacing: 8px; } .mist-dzwoni-guzik.zielony { background-color: #2f9e55; } .mist-dzwoni-guzik.zielony:hover { background-color: #39b866; } .mist-dzwoni-guzik.czerwony { background-color: rgba(255,255,255,.13); } .mist-dzwoni-guzik.czerwony:hover { background-color: #d9434e; }
-.mist-dymek { width: 356px; padding: 12px 14px; spacing: 12px; color: #f5f5f7; } .mist-dymek-skrot { font-size: 11px; color: rgba(255,255,255,.45); padding-top: 2px; }
+.mist-dymek { width: 356px; padding: 12px 14px; spacing: 12px; color: #f5f5f7; } .mist-dymek-skrot { font-size: 12px; color: rgba(255,255,255,.45); padding-top: 2px; }
 .mist-nad-pasek { spacing: 6px; padding: 5px 8px; border-radius: 99px; background-color: rgba(26,26,29,.95); border: 1px solid rgba(255,255,255,.12); color: #f5f5f7; } .mist-nad-guzik { padding: 6px 11px; border-radius: 99px; min-width: 0; font-size: 13px; font-weight: 600; } .mist-nad-guzik StBoxLayout { spacing: 7px; }
+
+/* znacznik programu (znacznik.js): GNOME-owa kropka ukryta, ikona o 2 px wyzej, wiec pod nia jest osobny pas */
+.mist-pasek-windows .app-grid-running-dot, .mist-pasek-mac .app-grid-running-dot { background-color: transparent !important; width: 0; height: 0; }
+#dashtodockContainer.bottom #dash .dash-item-container .overview-tile .overview-icon, #dashtodockContainer.bottom.shrink #dash .dash-item-container .overview-tile .overview-icon { padding: 6px 8px 10px; }
+#dashtodockContainer.top #dash .dash-item-container .overview-tile .overview-icon, #dashtodockContainer.top.shrink #dash .dash-item-container .overview-tile .overview-icon { padding: 10px 8px 6px; }
+#dashtodockContainer.left #dash .dash-item-container .overview-tile .overview-icon, #dashtodockContainer.left.shrink #dash .dash-item-container .overview-tile .overview-icon { padding: 8px 6px 8px 10px; }
+#dashtodockContainer.right #dash .dash-item-container .overview-tile .overview-icon, #dashtodockContainer.right.shrink #dash .dash-item-container .overview-tile .overview-icon { padding: 8px 10px 8px 6px; }
+#dashtodockContainer.bottom .mist-pasek { margin-bottom: 4px; } #dashtodockContainer.top .mist-pasek { margin-top: 4px; }
+#dashtodockContainer.right .mist-pasek { margin: 0 8px 0 4px; }
+
+/* zrzuty i nagrania */
+.mist-zrz { background-color: rgba(30,30,33,.97); color: #f5f5f7; border: 1px solid rgba(255,255,255,.13); border-radius: 18px; padding: 7px 9px 6px; box-shadow: 0 6px 22px rgba(0,0,0,.30); } .mist-zrz-rzad { spacing: 4px; }
+.mist-zrz-uchwyt { padding: 6px 4px; color: rgba(255,255,255,.45); } .mist-zrz-kreska { width: 1px; height: 24px; margin: 0 5px; background-color: rgba(255,255,255,.15); }
+.mist-zrz-guzik { border-radius: 11px; padding: 9px 10px; color: #f5f5f7; font-weight: 600; font-size: 13.5px; transition-duration: 110ms; } .mist-zrz-guzik StBoxLayout { spacing: 8px; } .mist-zrz-guzik:hover, .mist-zrz-guzik:focus { background-color: rgba(255,255,255,.13); } .mist-zrz-guzik:checked { background-color: #f5f5f7; color: #1d1d1f; }
+.mist-zrz-guzik.glowny { background-color: #f5f5f7; color: #1d1d1f; margin-left: 6px; padding: 9px 16px; } .mist-zrz-guzik.glowny:hover { background-color: #ffffff; } .mist-zrz-guzik.nagraj { background-color: #e0444f; color: #ffffff; } .mist-zrz-guzik.nagraj:hover { background-color: #ee5a64; }
+.mist-zrz-podpis { font-size: 12.5px; color: rgba(255,255,255,.62); padding-top: 5px; } .mist-zrz-sek { font-size: 12.5px; } .mist-zrz-maly { border-radius: 99px; padding: 6px 15px; font-size: 12.5px; font-weight: 600; } .mist-zrz-maly:hover { background-color: rgba(52,52,56,.98); }
+.mist-zrz-rozmiar { background-color: rgba(30,30,33,.92); color: #ffffff; border-radius: 8px; padding: 4px 9px; font-size: 12.5px; font-weight: 600; font-feature-settings: "tnum"; }
+.mist-odliczanie { background-color: rgba(24,24,26,.86); color: #ffffff; border-radius: 66px; font-size: 64px; font-weight: 700; text-align: center; }
+.mist-nag { spacing: 2px; border-radius: 99px; padding: 0 4px 0 11px; margin: 3px 4px; background-color: rgba(224,68,79,.17); } .mist-nag:hover { background-color: rgba(224,68,79,.26); } .mist-nag-kropka { width: 9px; height: 9px; border-radius: 99px; background-color: #e0444f; margin-right: 7px; } .mist-nag-kropka.pauza { background-color: rgba(140,140,146,.95); }
+.mist-nag-czas { font-weight: 700; font-size: 13px; font-feature-settings: "tnum"; min-width: 34px; padding-right: 5px; } .mist-nag-guzik { border-radius: 99px; padding: 4px 6px; opacity: 230; } .mist-nag-guzik:hover, .mist-nag-guzik:focus { background-color: rgba(128,128,134,.34); } .mist-nag-guzik.stop { color: #e0444f; } .mist-nag-guzik.stop:hover { background-color: #e0444f; color: #ffffff; }
+.mist-nag.luzem { background-color: rgba(30,30,33,.97); color: #f5f5f7; border: 1px solid rgba(255,255,255,.13); padding: 5px 7px 5px 15px; margin: 0; } .mist-nag.luzem .mist-nag-guzik { padding: 7px 9px; } .mist-nag-ramka { border: 2px solid #e0444f; border-radius: 5px; background-color: transparent; }
+.mist-wynik { width: 320px; padding: 12px; spacing: 10px; border-radius: 18px; background-color: rgba(38,38,41,.98); border: 1px solid rgba(255,255,255,.12); color: #f5f5f7; box-shadow: 0 6px 22px rgba(0,0,0,.28); } .mist-wynik-glowa { spacing: 8px; padding: 0 2px 0 4px; } .mist-wynik-tytul { font-size: 14.5px; font-weight: 700; } .mist-wynik-opis { font-size: 12.5px; color: rgba(245,245,247,.64); }
+.mist-wynik-obraz { height: 178px; border-radius: 11px; background-color: rgba(128,128,134,.16); } .mist-wynik-obraz:hover { background-color: rgba(128,128,134,.28); } .mist-wynik-graj { width: 50px; height: 50px; border-radius: 99px; background-color: rgba(20,20,22,.72); color: #ffffff; } .mist-wynik-x { border-radius: 99px; padding: 6px; } .mist-wynik-x:hover { background-color: rgba(128,128,134,.30); }
+.mist-wynik-guziki { spacing: 6px; } .mist-wynik-guzik { border-radius: 10px; padding: 8px 6px; font-size: 12.5px; font-weight: 600; background-color: rgba(128,128,134,.20); } .mist-wynik-guzik:hover, .mist-wynik-guzik:focus { background-color: rgba(128,128,134,.36); } .mist-wynik-guzik.usun:hover { background-color: #d9434e; color: #ffffff; }
+.mist-jasny .mist-wynik { background-color: rgba(251,251,253,.99); border-color: rgba(0,0,0,.10); color: #1d1d1f; } .mist-jasny .mist-wynik-opis { color: rgba(29,29,31,.62); }
+.screenshot-ui-window-selector-window:checked .screenshot-ui-window-selector-window-border, .screenshot-ui-window-selector-window:hover .screenshot-ui-window-selector-window-border { border-color: #f5f5f7 !important; } .screenshot-ui-window-selector-window:checked .screenshot-ui-window-selector-window-border { background-color: rgba(255,255,255,.10) !important; } .screenshot-ui-window-selector-window-check { background-color: #f5f5f7 !important; color: #1d1d1f !important; }
+
+/* okienka nakladki */
+.mist-nakl-pasek { padding: 6px 10px; spacing: 4px; } .mist-nakl-ikona { padding: 9px 11px; min-width: 0; border-radius: 11px; } .mist-nakl-ikona.nagrywa { color: #ff5a66; } .mist-nakl-ikona.nagrywa:checked { color: #d9303d; } .mist-nakl-dymek { background-color: rgba(26,26,29,.95); border-radius: 9px; padding: 5px 11px; margin-top: 7px; font-size: 12.5px; font-weight: 500; }
+.mist-wid { padding: 0 0 4px; border-radius: 16px; } .mist-wid-belka { padding: 9px 9px 7px 14px; spacing: 4px; } .mist-wid-belka > StIcon { margin-right: 7px; } .mist-wid-tytul { font-size: 14px; font-weight: 700; } .mist-wid-guzik { border-radius: 8px; padding: 6px; color: rgba(255,255,255,.80); } .mist-wid-guzik:hover, .mist-wid-guzik:focus { background-color: rgba(255,255,255,.14); color: #ffffff; } .mist-wid-guzik:checked { background-color: #f5f5f7; color: #1d1d1f; }
+.mist-wid-srodek { padding: 4px 14px 12px; spacing: 10px; } .mist-wid.przypiety { box-shadow: none; border-color: transparent; } .mist-wid.przypiety .mist-wid-srodek { padding-top: 12px; } .mist-wid-kreska { height: 1px; background-color: rgba(255,255,255,.12); margin: 3px 0; } .mist-wid-naglowek { font-size: 13.5px; font-weight: 700; padding-top: 2px; }
+.mist-wid-link { border-radius: 10px; padding: 9px 11px; font-size: 13px; font-weight: 600; color: #f5f5f7; } .mist-wid-link:hover, .mist-wid-link:focus { background-color: rgba(255,255,255,.11); }
+.mist-wyd { spacing: 14px; } .mist-wyd-lista { spacing: 3px; width: 118px; } .mist-wyd-poz { border-radius: 9px; padding: 8px 10px; color: #f5f5f7; font-size: 13px; font-weight: 600; } .mist-wyd-poz:hover, .mist-wyd-poz:focus { background-color: rgba(255,255,255,.09); } .mist-wyd-poz:checked { background-color: rgba(255,255,255,.17); } .mist-wyd-prawa { spacing: 4px; } .mist-wyd-duza { font-size: 32px; font-weight: 700; font-feature-settings: "tnum"; } .mist-wyd-wykres { height: 74px; }
+.mist-dzw-gora { spacing: 8px; } .mist-dzw-duzy { border-radius: 10px; padding: 10px 6px; font-size: 13px; font-weight: 600; background-color: rgba(255,255,255,.10); color: #f5f5f7; } .mist-dzw-duzy StBoxLayout { spacing: 8px; } .mist-dzw-duzy:hover, .mist-dzw-duzy:focus { background-color: rgba(255,255,255,.18); } .mist-dzw-duzy:checked { background-color: #e9e9ed; color: #1d1d1f; } .mist-dzw-duzy:checked:hover { background-color: #ffffff; }
+.mist-dzw-suwak { spacing: 7px; } .mist-dzw-ile { min-width: 27px; text-align: right; } .mist-dzw-prog { spacing: 1px; } .mist-dzw-nazwa { font-size: 12.5px; padding-left: 5px; color: rgba(255,255,255,.80); } .mist-wid .slider { height: 18px; -barlevel-height: 5px; -barlevel-background-color: rgba(255,255,255,.17); -barlevel-active-background-color: #5cb8ff; -barlevel-overdrive-color: #5cb8ff; -slider-handle-radius: 7px; color: #ffffff; }
+.mist-dzw-lista { border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 500; color: #f5f5f7; background-color: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.17); } .mist-dzw-lista:hover, .mist-dzw-lista:focus { background-color: rgba(255,255,255,.13); }
+.mist-prz-gora { spacing: 7px; } .mist-prz-guzik { border-radius: 12px; padding: 11px 4px 9px; background-color: rgba(255,255,255,.09); color: #f5f5f7; } .mist-prz-guzik StBoxLayout { spacing: 5px; } .mist-prz-guzik:hover, .mist-prz-guzik:focus { background-color: rgba(255,255,255,.17); } .mist-prz-guzik:checked { background-color: #f5f5f7; color: #1d1d1f; } .mist-prz-guzik.nagraj { color: #ff707a; } .mist-prz-guzik.nagraj:checked { background-color: #e0444f; color: #ffffff; } .mist-prz-ostatnie { spacing: 7px; } .mist-prz-mini { height: 60px; border-radius: 9px; background-color: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.10); color: #ffffff; } .mist-prz-mini:hover, .mist-prz-mini:focus { border-color: rgba(255,255,255,.60); }
+.mist-wid .mist-rozmowa { background-color: transparent; border: none; box-shadow: none; margin: 0; padding: 0; width: auto; } .mist-wid .mist-nakl-muzyka { border: none; padding: 0; }
+/* swiatlo po zamknietym oknie */
+.mist-poswiata { border-radius: 16px; background-color: rgba(255,255,255,.20); border: 2px solid rgba(255,255,255,.85); box-shadow: 0 0 34px 6px rgba(150,170,200,.75); }

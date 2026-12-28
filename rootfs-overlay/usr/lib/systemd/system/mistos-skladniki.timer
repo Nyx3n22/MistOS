@@ -4,7 +4,7 @@ ConditionPathExists=/var/lib/mistos-skladniki
 ConditionPathExists=!/cdrom/casper
 
 [Timer]
-OnActiveSec=90s
+OnActiveSec=4min
 OnUnitInactiveSec=10min
 AccuracySec=5s
 

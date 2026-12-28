@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """MistAI: osobna aplikacja z lokalnym asystentem. Rozmowy i modele zostaja na tym komputerze."""
-import json, os, random, re, shutil, subprocess, sys, threading, time
+import json, math, os, random, re, shutil, subprocess, sys, threading, time
 import gi
 gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1')
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
@@ -31,13 +31,22 @@ MOTYWY = {  # nazwa: (opis, ciemny, tlo, dymek uzytkownika, dymek asystenta, akc
     'cukierek': ('Cukierek', False, 'linear-gradient(165deg, #ffe9f3, #e6e4ff 60%, #d9f3ff)', 'linear-gradient(135deg, #ff7ab3, #8f7bff)', 'rgba(255,255,255,.85)', '#b0479a'),
     'snieg': ('Śnieg', False, 'linear-gradient(165deg, #ffffff, #eaf3f7)', 'linear-gradient(135deg, #2a9c9a, #3584e4)', '#ffffff', '#1f7f8c'),
 }
-ZACHETY = [  # (ikona, kolor, tytul, pytanie)
-    ('preferences-desktop-wallpaper-symbolic', 'morski', 'Jak zmienić tapetę?', None), ('network-wireless-symbolic', 'niebieski', 'Jak połączyć się z Wi-Fi?', None), ('power-profile-performance-symbolic', 'czerwony', 'Mój komputer działa wolno. Co sprawdzić?', None),
-    ('list-add-symbolic', 'zielony', 'Jak zainstalować program?', None), ('mail-unread-symbolic', 'pomarancz', 'Napisz uprzejmy e-mail', 'Pomóż mi napisać uprzejmy e-mail. Najpierw zapytaj, do kogo jest i w jakiej sprawie.'), ('accessories-dictionary-symbolic', 'fiolet', 'Wytłumacz mi trudny temat', 'Chcę zrozumieć trudny temat. Zapytaj, jaki, a potem wytłumacz go prosto, z przykładem.'),
-    ('utilities-terminal-symbolic', 'szary', 'Napisz kod w Pythonie', 'Napisz krótki program w Pythonie, który losuje liczbę i każe mi ją zgadnąć. Dodaj komentarze.'), ('starred-symbolic', 'zolty', 'Pomysły na weekend', 'Podaj 5 pomysłów na tani i ciekawy weekend.'), ('applications-games-symbolic', 'roz', 'Zagrajmy w 20 pytań', 'Zagrajmy w 20 pytań: ja myślę o rzeczy, a Ty zadajesz pytania na tak lub nie. Zacznij.'),
-    ('x-office-document-symbolic', 'niebieski', 'Popraw mój tekst', 'Poprawisz mój tekst? Poproś mnie, żebym go wkleił.'), ('document-edit-symbolic', 'zielony', 'Wymyśl opowiadanie', 'Napisz krótkie opowiadanie o lesie we mgle, z zaskakującym końcem.'), ('x-office-calendar-symbolic', 'czerwony', 'Zaplanuj mój dzień', 'Pomóż mi zaplanować dzień. Najpierw zapytaj, co mam do zrobienia i ile mam czasu.'),
-    ('preferences-desktop-locale-symbolic', 'morski', 'Naucz mnie angielskiego', 'Naucz mnie 5 przydatnych zwrotów po angielsku, z wymową i przykładem.'), ('face-smile-symbolic', 'pomarancz', 'Opowiedz ciekawostkę', 'Opowiedz mi jedną ciekawostkę o kosmosie w kilku zdaniach.'),
+ZACHETY = [  # (ikona, kolor, tytul, pytanie albo None, gdy tytul jest pytaniem, pora dnia: r - rano, d - dzien, w - wieczor, puste - zawsze)
+    ('preferences-desktop-wallpaper-symbolic', 'morski', 'Jak zmienić tapetę?', None, ''), ('network-wireless-symbolic', 'niebieski', 'Jak połączyć się z Wi-Fi?', None, ''), ('power-profile-performance-symbolic', 'czerwony', 'Mój komputer działa wolno. Co sprawdzić?', None, ''), ('list-add-symbolic', 'zielony', 'Jak zainstalować program?', None, ''),
+    ('camera-photo-symbolic', 'roz', 'Jak zrobić zrzut ekranu?', None, ''), ('media-record-symbolic', 'czerwony', 'Jak nagrać ekran?', None, ''), ('input-gaming-symbolic', 'fiolet', 'Jak otworzyć nakładkę w grze?', None, ''), ('printer-symbolic', 'szary', 'Jak dodać drukarkę?', None, ''), ('bluetooth-active-symbolic', 'niebieski', 'Jak podłączyć słuchawki Bluetooth?', None, ''),
+    ('mail-unread-symbolic', 'pomarancz', 'Napisz uprzejmy e-mail', 'Pomóż mi napisać uprzejmy e-mail. Najpierw zapytaj, do kogo jest i w jakiej sprawie.', ''), ('accessories-dictionary-symbolic', 'fiolet', 'Wytłumacz mi trudny temat', 'Chcę zrozumieć trudny temat. Zapytaj, jaki, a potem wytłumacz go prosto, z przykładem.', ''), ('x-office-document-symbolic', 'niebieski', 'Popraw mój tekst', 'Poprawisz mój tekst? Poproś mnie, żebym go wkleił.', ''),
+    ('utilities-terminal-symbolic', 'szary', 'Napisz kod w Pythonie', 'Napisz krótki program w Pythonie, który losuje liczbę i każe mi ją zgadnąć. Dodaj komentarze.', ''), ('text-x-script-symbolic', 'niebieski', 'Zrób prostą stronę WWW', 'Napisz prostą stronę HTML o moim hobby. Najpierw zapytaj, jakie to hobby.', ''), ('x-office-spreadsheet-symbolic', 'zielony', 'Tabela wydatków', 'Zrób tabelę miesięcznych wydatków jako plik .xlsx: kategoria, plan, wydane, różnica.', ''),
+    ('starred-symbolic', 'zolty', 'Pomysły na weekend', 'Podaj 5 pomysłów na tani i ciekawy weekend.', ''), ('applications-games-symbolic', 'roz', 'Zagrajmy w 20 pytań', 'Zagrajmy w 20 pytań: ja myślę o rzeczy, a Ty zadajesz pytania na tak lub nie. Zacznij.', ''), ('document-edit-symbolic', 'zielony', 'Wymyśl opowiadanie', 'Napisz krótkie opowiadanie o lesie we mgle, z zaskakującym końcem.', 'dw'), ('face-smile-symbolic', 'pomarancz', 'Opowiedz ciekawostkę', 'Opowiedz mi jedną ciekawostkę o kosmosie w kilku zdaniach.', ''),
+    ('preferences-desktop-locale-symbolic', 'morski', 'Naucz mnie angielskiego', 'Naucz mnie 5 przydatnych zwrotów po angielsku, z wymową i przykładem.', ''), ('view-list-symbolic', 'niebieski', 'Zrób mi quiz', 'Zrób mi quiz z 5 pytań z wiedzy ogólnej. Zadawaj po jednym i mów, czy odpowiedź jest dobra.', ''), ('emblem-favorite-symbolic', 'czerwony', 'Życzenia urodzinowe', 'Napisz ciepłe życzenia urodzinowe. Najpierw zapytaj, dla kogo.', ''), ('x-office-presentation-symbolic', 'pomarancz', 'Plan prezentacji', 'Pomóż mi ułożyć plan prezentacji na 5 slajdów. Zapytaj o temat.', ''),
+    ('dialog-question-symbolic', 'fiolet', 'Pomóż mi wybrać', 'Pomóż mi podjąć decyzję. Zapytaj, między czym wybieram, a potem porównaj plusy i minusy.', ''), ('audio-x-generic-symbolic', 'roz', 'Lista piosenek na podróż', 'Zaproponuj 10 znanych piosenek na długą podróż samochodem, różne gatunki.', ''), ('media-tape-symbolic', 'fiolet', 'Film na dziś', 'Poleć mi 3 filmy na wieczór. Najpierw zapytaj, jaki mam nastrój.', 'w'), ('weather-clear-symbolic', 'zolty', 'Dobry początek dnia', 'Podaj 5 prostych rzeczy, które pomogą mi dobrze zacząć dzień.', 'r'),
+    ('x-office-calendar-symbolic', 'czerwony', 'Zaplanuj mój dzień', 'Pomóż mi zaplanować dzień. Najpierw zapytaj, co mam do zrobienia i ile mam czasu.', 'r'), ('object-select-symbolic', 'zielony', 'Lista zadań na jutro', 'Pomóż mi ułożyć listę zadań na jutro. Zapytaj, co jest najważniejsze.', 'w'), ('weather-clear-night-symbolic', 'niebieski', 'Jak lepiej zasnąć?', 'Podaj kilka prostych sposobów, żeby łatwiej zasnąć.', 'w'), ('accessories-calculator-symbolic', 'szary', 'Policz to ze mną', 'Pomożesz mi z zadaniem z matematyki? Poproś o treść i tłumacz krok po kroku.', 'd'),
+    ('applications-science-symbolic', 'morski', 'Doświadczenie w domu', 'Zaproponuj bezpieczne doświadczenie, które zrobię w domu, i wytłumacz, dlaczego działa.', 'd'), ('user-available-symbolic', 'zielony', 'Przećwicz rozmowę o pracę', 'Udawaj rekrutera i przećwicz ze mną rozmowę o pracę. Zadawaj po jednym pytaniu. Najpierw zapytaj, o jakie stanowisko chodzi.', 'd'), ('document-new-symbolic', 'niebieski', 'Napisz CV', 'Pomóż mi napisać CV jako plik .docx. Pytaj o potrzebne rzeczy po kolei.', 'd'), ('mark-location-symbolic', 'pomarancz', 'Zaplanuj wycieczkę', 'Zaplanuj ze mną jednodniową wycieczkę. Najpierw zapytaj, skąd jadę i co lubię.', ''),
+    ('face-laugh-symbolic', 'zolty', 'Powiedz żart', 'Opowiedz mi krótki, śmieszny żart.', ''), ('applications-graphics-symbolic', 'roz', 'Pomysł na rysunek', 'Podaj mi 5 nietypowych pomysłów na rysunek.', ''), ('system-search-symbolic', 'szary', 'Jak działa procesor?', 'Wytłumacz prosto, jak działa procesor w komputerze.', ''), ('security-high-symbolic', 'zielony', 'Mocne hasło, które zapamiętam', 'Wytłumacz, jak wymyślić mocne hasło, które łatwo zapamiętać.', ''), ('applications-games-symbolic', 'fiolet', 'Wymyśl grę', 'Wymyśl ze mną prostą grę komputerową: zasady, bohater i pierwszy poziom.', ''),
 ]
+def zachety(ile=6):
+    """Propozycje pasujace do pory dnia, za kazdym razem inne niz ostatnio."""
+    h = time.localtime().tm_hour; pora = 'r' if 5 <= h < 11 else 'd' if h < 18 else 'w'; byly = wczytaj().get('zachety', []); pas = [x for x in ZACHETY if (not x[4] or pora in x[4]) and (shutil.which('lpstat') or x[0] != 'printer-symbolic')]
+    nowe = [x for x in pas if x[2] not in byly]; nowe = nowe if len(nowe) >= ile else pas; tej = [x for x in nowe if x[4]]; w = random.sample(tej, min(2, len(tej))); w += random.sample([x for x in nowe if x not in w], ile - len(w)); random.shuffle(w); zapisz(zachety=(byly + [x[2] for x in w])[-24:]); return w
 INACZEJ = (  # menu pod odpowiedzia: (napis, ikona, wskazowka dla modelu)
     ('Dłuższa', 'mistos-dluzej-symbolic', 'Napisz tę odpowiedź jeszcze raz, dokładniej i około dwa razy dłużej.'), ('Krótsza', 'mistos-krocej-symbolic', 'Napisz tę odpowiedź jeszcze raz, najwyżej w dwóch zdaniach.'), ('Prostszym językiem', 'face-smile-symbolic', 'Napisz tę odpowiedź jeszcze raz bardzo prostymi słowami, jak dla dziecka.'),
     ('Z przykładem', 'dialog-information-symbolic', 'Napisz tę odpowiedź jeszcze raz i dodaj konkretny przykład.'), ('W punktach', 'view-list-symbolic', 'Napisz tę odpowiedź jeszcze raz jako krótką listę punktów.'), ('Bardziej oficjalna', 'x-office-document-symbolic', 'Napisz tę odpowiedź jeszcze raz oficjalnym, uprzejmym językiem.'))
@@ -57,9 +66,9 @@ window.ai .sidebar-pane { background: alpha(currentColor, .045); }
 .ai .zacheta { border-radius: 16px; padding: 12px 14px; font-weight: 500; background: alpha(currentColor, .055); animation: ai-wjazd 260ms ease-out both; } .ai .zacheta:hover { background: alpha(currentColor, .11); }
 .ai .powitanie { font-size: 31px; font-weight: 700; letter-spacing: -.7px; }
 .ai .rozmowa { border-radius: 9px; margin: 1px 8px; } .ai .rozmowa label { font-weight: 500; }
-.ai .stan { font-size: 12px; font-weight: 600; } .ai .budzi { animation: ai-puls 1s ease-in-out infinite; }
+.ai .urywek { font-size: 13px; } .ai .stan { font-size: 13px; font-weight: 600; } .ai .budzi { animation: ai-puls 1s ease-in-out infinite; }
 @keyframes ai-serce { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: none; } }
-.ai .karta-pliku { border-radius: 15px; padding: 11px 13px; background: alpha(currentColor, .07); border: 1px solid alpha(currentColor, .09); } .ai .podglad-pliku { font-family: 'Ubuntu Sans Mono', monospace; font-size: 12.5px; opacity: .75; }
+.ai .karta-pliku { border-radius: 15px; padding: 11px 13px; background: alpha(currentColor, .07); border: 1px solid alpha(currentColor, .09); } .ai .podglad-pliku { font-family: 'Ubuntu Sans Mono', monospace; font-size: 13px; opacity: .75; }
 .ai .zal { border-radius: 13px; padding: 5px 7px 5px 9px; background: alpha(currentColor, .08); font-size: 13px; animation: ai-wjazd 180ms ease-out both; } .ai .zal picture, .ai .obraz { border-radius: 12px; }
 .ai .male > button.wybrane, .ai .male > menubutton.wybrane > button { opacity: 1; color: var(--accent-color); animation: ai-serce 260ms ease-out; } .ai .plus > button { min-width: 48px; min-height: 48px; padding: 0; border-radius: 99px; background: alpha(currentColor, .07); }
 .ai .male > button, .ai .male > menubutton > button { min-height: 28px; min-width: 28px; padding: 2px 5px; opacity: .6; } .ai .male > button:hover, .ai .male > menubutton > button:hover { opacity: 1; }
@@ -70,6 +79,8 @@ window.ai .sidebar-pane { background: alpha(currentColor, .045); }
 ''' + ''.join(f'''
 window.ai.t-{n} {{ background: {tlo}; color: {'#f2fbfb' if c else '#1d2b30'}; }} .t-{n} .dymek-ja, .p-{n} .d-ja {{ background: {ja}; }} .t-{n} .dymek-ai, .p-{n} .d-ai {{ background: {ai}; }} .p-{n} {{ background: {tlo}; }}
 .t-{n} .akcent {{ color: {ak}; }} .t-{n} .rozmowa:selected {{ background: alpha({ak}, .24); color: inherit; }} .t-{n} .wyslij {{ background: {ja}; color: #fff; }}''' for n, (_o, c, tlo, ja, ai, ak) in MOTYWY.items() if n != 'system')
+
+if LEKKO: STYL += '.ai .mysli, .ai .budzi, .ai .chip, .ai .zacheta { animation: none; }'   # bez karty graficznej ciagla animacja zabiera procesor pisaniu i modelowi
 
 def wczytaj():
     try: return json.load(open(USTAW, encoding='utf-8'))
@@ -133,20 +144,29 @@ class Dymek(Gtk.Box):
         for t, f in ((_('Zapisz'), zapisz), (_('Otwórz'), lambda _b: Gtk.FileLauncher(file=Gio.File.new_for_path(p)).launch(self.get_root(), None, None)), (_('Ustaw jako tapetę'), tapeta)): b = Gtk.Button(label=t, css_classes=['chip']); b.connect('clicked', f); r.append(b)
         self.append(r)
     def koniec(self): [c[2].koniec() for c in self.czesci if c[0] == 'f']
-    def ustaw(self, t):
-        if t == self.t: return
-        self.t = t; cz = re.split(r'```([^\n`]*)\n?(.*?)(?:```|$)', t, flags=re.S) if '```' in t and self.kto == 'ai' else [t]; nowe = []
+    def czeka(self, t):
+        """Kropki i krotki opis tego, co sie dzieje, dopoki nie ma pierwszego slowa."""
+        if not getattr(self, 'kr', None): self.kr = Gtk.Box(spacing=10); self.kr.append(Kropki()); self.kr.op = Gtk.Label(css_classes=['dim-label']); self.kr.append(self.kr.op); self.append(self.kr)
+        self.kr.op.set_label(t); self.kr.op.set_visible(bool(t))
+    def ustaw(self, t, pisze=False):
+        if getattr(self, 'kr', None): self.remove(self.kr); self.kr = None
+        if (t, pisze) == self.t: return
+        self.t = (t, pisze); cz = re.split(r'```([^\n`]*)\n?(.*?)(?:```|$)', t, flags=re.S) if '```' in t and self.kto == 'ai' else [t]; nowe = []
         for i in range(0, len(cz), 3):
             if cz[i].strip() or len(cz) == 1: nowe.append(('t', cz[i].strip('\n')))
             if i + 2 < len(cz): j = cz[i + 1].strip(); nowe.append(('f', cz[i + 2].rstrip(), j[5:].strip()) if j.lower().startswith('file:') and j[5:].strip() else ('k', cz[i + 2].rstrip(), j))
-        uklad = [n[0] + (n[2] if n[0] == 'f' else '') for n in nowe]
-        if uklad != [c[3] for c in self.czesci]:   # uklad sie zmienil: budujemy od nowa
-            for c in self.czesci: self.remove(c[1])
-            self.czesci = []
-            for n, u in zip(nowe, uklad):
+        uklad = [n[0] + (n[2] if n[0] == 'f' else '') for n in nowe]; stare = [c[3] for c in self.czesci]
+        if uklad != stare:   # wspolny poczatek zostaje, budujemy tylko to, co doszlo
+            ile = next((k for k, (a, b) in enumerate(zip(uklad, stare)) if a != b), min(len(uklad), len(stare)))
+            for c in self.czesci[ile:]: self.remove(c[1])
+            del self.czesci[ile:]
+            for n, u in list(zip(nowe, uklad))[ile:]:
                 if n[0] == 'f': l = w = KartaPliku(n[2])
-                else: l = Gtk.Label(wrap=n[0] == 't', wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, selectable=True, max_width_chars=68 if n[0] == 't' else -1, natural_wrap_mode=Gtk.NaturalWrapMode.WORD)
-                if n[0] == 't': w = l
+                elif n[0] == 't' and self.kto == 'ai': l = w = Tekst()
+                else:
+                    l = Gtk.Label(wrap=n[0] == 't', wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, selectable=True, max_width_chars=68 if n[0] == 't' else -1, natural_wrap_mode=Gtk.NaturalWrapMode.WORD); l.set_focusable(False)
+                if n[0] == 't' and self.kto == 'ai': pass
+                elif n[0] == 't': w = l
                 elif n[0] == 'k':
                     w = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); w.add_css_class('kod'); g = Gtk.Box(); j = Gtk.Label(label=n[2] or _('kod'), xalign=0, hexpand=True); j.add_css_class('dim-label'); g.append(j)
                     def zapisz(_x, l=l, j=n[2]):
@@ -156,11 +176,40 @@ class Dymek(Gtk.Box):
                     for ik, op, f in (('document-save-symbolic', _('Zapisz jako plik'), zapisz), ('edit-copy-symbolic', _('Kopiuj'), lambda _x, l=l: self.get_clipboard().set(l.get_text()))): k = Gtk.Button(icon_name=ik, tooltip_text=op); k.add_css_class('flat'); k.connect('clicked', f); g.append(k)
                     w.append(g); w.append(Gtk.ScrolledWindow(child=l, vscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_width=True, max_content_width=640))
                 self.append(w); self.czesci.append((n[0], w, l, u))
-        for n, c in zip(nowe, self.czesci):
-            if n[0] != 't' or self.kto == 'ja': c[2].set_text(n[1])
-            else:
-                try: Pango.parse_markup(ozdob(n[1]), -1, '\0'); c[2].set_markup(ozdob(n[1]))
-                except GLib.Error: c[2].set_text(n[1])   # niedomkniete znaczniki w trakcie pisania
+        for k, (n, c) in enumerate(zip(nowe, self.czesci)):
+            if n[0] == 't' and self.kto == 'ai': c[2].ustaw(n[1], pisze and k == len(nowe) - 1)
+            else: c[2].set_text(n[1])
+
+class Tekst(Gtk.Box):
+    """Tekst odpowiedzi. Gotowe akapity i ten, ktory wlasnie powstaje, to osobne etykiety: przy dlugiej odpowiedzi przelicza sie tylko ostatni akapit."""
+    def __init__(self):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL); self.a, self.b = (Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, selectable=True, max_width_chars=68, natural_wrap_mode=Gtk.NaturalWrapMode.WORD, visible=False) for _i in 'ab'); [(x.set_focusable(False), self.append(x)) for x in (self.a, self.b)]; self.ta = self.tb = None
+    @staticmethod
+    def wstaw(l, t, ogon=''):
+        m = ozdob(t) + ogon
+        try: Pango.parse_markup(m, -1, '\0'); l.set_markup(m)
+        except GLib.Error: l.set_text(t)   # niedomkniete znaczniki w trakcie pisania
+    def ustaw(self, t, pisze=False):
+        i = t.rfind('\n') if pisze else -1; pusta = i > 0 and t[i - 1] == '\n'; a, b = (t[:i].rstrip('\n'), t[i + 1:]) if i > 0 else ('', t); ogon = ''
+        if pisze:   # ostatnie slowa wylaniaja sie stopniowo, zamiast wskakiwac calymi kawalkami
+            m = re.search(r'(\S+\s*)(\S+\s*)(\S*)$', b)
+            for zn in ('**', '`'):   # pogrubienie widac od razu, bez gwiazdek w trakcie pisania
+                if b.count(zn) % 2: b = b.removesuffix(zn) if b.endswith(zn) else b + zn; m = None
+            if m and len(m[0]) < 60 and not re.search(r'[*`_#<>&\[\]]', m[0]): b = b[:m.start()]; ogon = ''.join(f"<span alpha='{p}%'>{GLib.markup_escape_text(x)}</span>" for p, x in zip((82, 58, 30), m.groups()) if x)
+        if a != self.ta: self.ta = a; self.a.set_visible(bool(a)); a and self.wstaw(self.a, a)
+        if (b, ogon) != self.tb: self.tb = (b, ogon); self.b.set_visible(bool(b or ogon)); self.wstaw(self.b, b, ogon)
+        self.b.set_margin_top(21 if a and pusta else 0)
+
+class Kropki(Gtk.DrawingArea):
+    """Trzy falujace kropki, zanim przyjdzie pierwsze slowo. Bez karty graficznej 6 klatek na sekunde, zeby nie zabierac procesora modelowi."""
+    def __init__(self):
+        super().__init__(content_width=44, content_height=20, valign=Gtk.Align.CENTER); self.t0 = time.monotonic(); self.set_draw_func(self.rysuj); GLib.timeout_add(160 if LEKKO else 33, self.krok)
+    def krok(self):
+        if self.get_root() is None: return False
+        self.queue_draw(); return True
+    def rysuj(self, _a, c, w, h):
+        k = self.get_color(); f = (time.monotonic() - self.t0) * 5
+        for i in range(3): s = max(0, math.sin(f - i * .9)); c.set_source_rgba(k.red, k.green, k.blue, .3 + .6 * s); c.arc(7 + i * 14, h / 2 + 2 - 4 * s, 4, 0, 6.2832); c.fill()
 
 class Okno(Adw.ApplicationWindow):
     def __init__(self, app):
@@ -170,10 +219,10 @@ class Okno(Adw.ApplicationWindow):
         dol = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_start=8, margin_end=8, margin_bottom=10, margin_top=4)
         for t, i, f in ((_('Modele'), 'mistos-ai-symbolic', self.okno_modeli), (_('Wygląd'), 'preferences-desktop-appearance-symbolic', self.okno_wygladu), (_('Usuń wszystkie rozmowy'), 'user-trash-symbolic', self.usun_wszystkie)):
             g = Gtk.Button(); b = Gtk.Box(spacing=11); b.append(Gtk.Image(icon_name=i)); b.append(Gtk.Label(label=t, xalign=0)); g.set_child(b); g.add_css_class('flat'); g.connect('clicked', lambda _x, f=f: f()); dol.append(g)
-        bok = Adw.ToolbarView(content=Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, child=self.lista)); bok.add_top_bar(Adw.HeaderBar(title_widget=Gtk.Label(label='MistAI', css_classes=['heading']))); bok.add_top_bar(nowa); bok.add_bottom_bar(dol)
+        bok = Adw.ToolbarView(content=Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, child=self.lista)); bok.add_top_bar(Adw.HeaderBar(title_widget=Gtk.Label(label='MistAI', css_classes=['heading']))); bok.add_top_bar(nowa); self.szukaj = Gtk.SearchEntry(placeholder_text=_('Szukaj w rozmowach'), margin_start=12, margin_end=12, margin_bottom=8); self.szukaj.connect('search-changed', lambda _e: self.filtruj()); self.szukaj.connect('activate', lambda _e: (r := self.lista.get_row_at_index(0)) and self.otworz(r.dane)); bok.add_top_bar(self.szukaj); bok.add_bottom_bar(dol)
         # rozmowa
         self.wyb = Gtk.MenuButton(always_show_arrow=True); self.wyb.add_css_class('flat'); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER); self.nazwa = Gtk.Label(); self.nazwa.add_css_class('heading'); self.stan = Gtk.Label(); self.stan.add_css_class('stan'); self.stan.add_css_class('akcent'); v.append(self.nazwa); v.append(self.stan); self.wyb.set_child(v)
-        gora = Adw.HeaderBar(title_widget=self.wyb); wyg = Gtk.Button(icon_name='preferences-desktop-appearance-symbolic', tooltip_text=_('Wygląd')); wyg.connect('clicked', lambda _x: self.okno_wygladu()); gora.pack_end(wyg)
+        gora = Adw.HeaderBar(title_widget=self.wyb)
         self.srodek = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=13, margin_top=16, margin_bottom=16, margin_start=20, margin_end=20, vexpand=True, valign=Gtk.Align.END); self.prz = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True, child=Adw.Clamp(child=self.srodek, maximum_size=780)); a = self.prz.get_vadjustment(); self.nadole = True
         self.ost_v = 0
         def przewinieto(a):   # rozmowa trzyma sie dolu, dopoki uzytkownik sam nie przewinie w gore
@@ -188,9 +237,16 @@ class Okno(Adw.ApplicationWindow):
         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); v.append(self.prz); v.append(self.wejscie); self.stos = Gtk.Stack(); self.stos.add_named(v, 'rozmowa'); self.stos.add_named(Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, child=self.powitanie_modeli()), 'brak')
         self.dymki = Adw.ToastOverlay(child=self.stos); tr = Adw.ToolbarView(content=self.dymki); tr.add_top_bar(gora); self.podzial = Adw.NavigationSplitView(sidebar=Adw.NavigationPage(title='MistAI', child=bok), content=Adw.NavigationPage(title='MistAI', child=tr), min_sidebar_width=220, max_sidebar_width=280); self.podzial.set_show_content(True); self.set_content(self.podzial)
         p = Adw.Breakpoint.new(Adw.BreakpointCondition.parse('max-width: 720sp')); p.add_setter(self.podzial, 'collapsed', True); self.add_breakpoint(p)
+        self.waskie = False; q = Adw.Breakpoint.new(Adw.BreakpointCondition.parse('max-width: 500sp')); q.add_setter(self.podzial, 'collapsed', True)
+        def szer(w): self.waskie = w; f = getattr(self, 'siatka_z', None); f is not None and (f.set_min_children_per_line(1 if w else 2), f.set_max_children_per_line(1 if w else 2))
+        q.connect('apply', lambda _q: szer(True)); q.connect('unapply', lambda _q: szer(False)); self.add_breakpoint(q)
         cel = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY); cel.connect('drop', lambda _c, l, _x, _y: self.dodaj_pliki([f.get_path() for f in l.get_files() if f.get_path()]) or True); self.add_controller(cel); wkl = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE); wkl.connect('key-pressed', self.wklejanie); self.pole.add_controller(wkl)
         self.ustaw_motyw(wczytaj().get('motyw', 'system')); self.odswiez_liste(); self.nowa(); self.odswiez_model(); self.connect('close-request', self.zamykanie); self.obudz()
 
+    def fokus(self):
+        """Kursor do pola, ale bez zaznaczania tego, co uzytkownik juz w nim napisal."""
+        if self.get_focus() is not None and self.get_focus().is_ancestor(self.pole): return
+        self.pole.grab_focus_without_selecting(); self.pole.set_position(-1)
     # ------------------------------------------------ zalaczniki
     def menu_plus(self):
         p = Gtk.Popover(); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, width_request=270)
@@ -198,7 +254,7 @@ class Okno(Adw.ApplicationWindow):
         poz(_('Plik'), _('Tekst, PDF, Word, Excel, kod'), ('text-x-generic-symbolic', 'niebieski'), lambda: self.wybierz_pliki(None)); poz(_('Zdjęcie'), _('Zapytaj, co na nim jest'), ('image-x-generic-symbolic', 'roz'), lambda: self.wybierz_pliki('image')); poz(_('Film'), _('Obejrzę kilka klatek'), ('video-x-generic-symbolic', 'fiolet'), lambda: self.wybierz_pliki('video'))
         if O.mozna(): poz(_('Stwórz obraz'), _('Opisz, co narysować'), ('applications-graphics-symbolic', 'pomarancz'), self.tryb_obrazu)
         p.set_child(v); return p
-    def tryb_obrazu(self): self.pole.set_text(_('Narysuj ')); self.pole.grab_focus(); self.pole.set_position(-1)
+    def tryb_obrazu(self): self.pole.set_text(_('Narysuj ')); self.fokus(); self.pole.set_position(-1)
     def wybierz_pliki(self, rodz):
         d = Wybor(title=_('Dodaj do rozmowy'))
         if rodz: f = Gtk.FileFilter(name=_('Zdjęcia') if rodz == 'image' else _('Filmy')); f.add_mime_type(rodz + '/*'); d.set_default_filter(f)
@@ -219,7 +275,7 @@ class Okno(Adw.ApplicationWindow):
                     if d.get('obrazy') and x in self.zal: self.potrzebny_wzrok()
                 na_okno(lambda: po() and False)
             x['watek'] = threading.Thread(target=praca, daemon=True); x['watek'].start()
-        self.pole.grab_focus()
+        self.fokus()
     def usun_zal(self, x):
         if x in self.zal: self.zal.remove(x); self.zal_box.remove(x['w']); self.zal_box.set_visible(bool(self.zal))
     def wklejanie(self, _k, kv, _kod, m):
@@ -290,25 +346,50 @@ class Okno(Adw.ApplicationWindow):
         v.append(Gtk.Separator()); g = Gtk.Button(label=_('Więcej modeli…')); g.add_css_class('flat'); g.connect('clicked', lambda _x: (pop.popdown(), self.okno_modeli())); v.append(g); pop.set_child(v); self.wyb.set_popover(pop)
 
     # ------------------------------------------------ rozmowy zapisane na dysku
+    wszystkie = None
     def odswiez_liste(self):
-        while (r := self.lista.get_row_at_index(0)): self.lista.remove(r)
-        wsz = []
-        for f in [x for x in os.listdir(ROZMOWY) if x.endswith('.json')] if os.path.isdir(ROZMOWY) else []:
-            try: d = json.load(open(os.path.join(ROZMOWY, f), encoding='utf-8')); d['plik'] = f; wsz.append(d)
-            except (OSError, ValueError): pass
-        for d in sorted(wsz, key=lambda d: -d.get('czas', 0))[:200]:
-            b = Gtk.Box(spacing=6); b.append(Gtk.Label(label=d.get('tytul') or '…', xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END)); u = Gtk.Button(icon_name='user-trash-symbolic', tooltip_text=_('Usuń')); u.add_css_class('flat'); u.connect('clicked', lambda _x, d=d: self.usun_rozmowe(d)); m = Gtk.Box(css_classes=['male']); m.append(u); b.append(m); r = Gtk.ListBoxRow(child=b, css_classes=['rozmowa']); r.dane = d; self.lista.append(r)
-            if self.rozm and self.rozm.get('plik') == d['plik']: self.lista.select_row(r)
+        if self.wszystkie is None:   # z dysku tylko raz; potem rozmowy sa w pamieci, wiec wyslanie pytania nie czyta setek plikow
+            self.wszystkie = {}
+            for f in [x for x in os.listdir(ROZMOWY) if x.endswith('.json')] if os.path.isdir(ROZMOWY) else []:
+                try: d = json.load(open(os.path.join(ROZMOWY, f), encoding='utf-8')); d['plik'] = f; self.wszystkie[f] = d
+                except (OSError, ValueError): pass
+        self.filtruj()
+    @staticmethod
+    def pasuje(d, q):
+        """Slowa w dowolnej kolejnosci, w tytule albo w tresci; zwraca urywek z trafieniem albo pusty napis, gdy wystarczy tytul."""
+        tyt = (d.get('tytul') or '').casefold(); calosc = ' '.join(m['content'] for m in d['wiad'] if isinstance(m.get('content'), str)); c = calosc.casefold()
+        if not all(s in tyt or s in c for s in q): return None
+        if all(s in tyt for s in q): return ''
+        k = max(0, c.find(next(s for s in q if s not in tyt)) - 24); return ('…' if k else '') + re.sub(r'\s+', ' ', calosc[k:k + 90])
+    def filtruj(self):
+        q = self.szukaj.get_text().casefold().split(); w = []
+        for d in sorted(self.wszystkie.values(), key=lambda d: -d.get('czas', 0)):
+            u = self.pasuje(d, q) if q else ''
+            if u is not None: w.append((d, u))
+            if len(w) >= 200: break
+        pod = [(d['plik'], d.get('tytul'), u) for d, u in w]
+        if pod != getattr(self, 'na_liscie', None):
+            self.na_liscie = pod
+            while (r := self.lista.get_row_at_index(0)): self.lista.remove(r)
+            for d, ur in w:
+                b = Gtk.Box(spacing=6); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER); v.append(Gtk.Label(label=d.get('tytul') or '…', xalign=0, ellipsize=Pango.EllipsizeMode.END)); ur and v.append(Gtk.Label(label=ur, xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=['dim-label', 'urywek'])); b.append(v); u = Gtk.Button(icon_name='user-trash-symbolic', tooltip_text=_('Usuń')); u.add_css_class('flat'); u.connect('clicked', lambda _x, d=d: self.usun_rozmowe(d)); m = Gtk.Box(css_classes=['male']); m.append(u); b.append(m); r = Gtk.ListBoxRow(child=b, css_classes=['rozmowa']); r.dane = d; self.lista.append(r)
+            if q and not w: r = Gtk.ListBoxRow(child=Gtk.Label(label=_('Nic nie znaleziono'), css_classes=['dim-label'], margin_top=10, margin_bottom=10), activatable=False, selectable=False); self.lista.append(r)
+        k = 0
+        while (r := self.lista.get_row_at_index(k)):
+            if self.rozm and getattr(r, 'dane', {}).get('plik') and self.rozm.get('plik') == r.dane['plik']: self.lista.select_row(r); break
+            k += 1
     def zapisz_rozmowe(self, d=None):
-        d = d or self.rozm; os.makedirs(ROZMOWY, mode=0o700, exist_ok=True); d.setdefault('plik', f'{int(time.time() * 1000)}.json'); d['czas'] = time.time(); d['tytul'] = re.sub(r'\s+', ' ', d['wiad'][0]['content'])[:60]
-        p = os.path.join(ROZMOWY, d['plik'])
+        d = d or self.rozm; d.setdefault('plik', f'{int(time.time() * 1000)}.json'); d['czas'] = time.time(); d['tytul'] = re.sub(r'\s+', ' ', d['wiad'][0]['content'])[:60]
+        if U.czytaj(U.PULPIT, 'ai-historia') is False: return   # rozmowa zyje tylko do zamkniecia okna
+        os.makedirs(ROZMOWY, mode=0o700, exist_ok=True); p = os.path.join(ROZMOWY, d['plik'])
         with open(p + '.nowy', 'w', encoding='utf-8') as f: json.dump({k: v for k, v in d.items() if k != 'plik'}, f, ensure_ascii=False)
         os.replace(p + '.nowy', p)   # zamkniecie w trakcie zapisu nie uszkodzi rozmowy
-        self.odswiez_liste()
+        self.wszystkie[d['plik']] = d; self.odswiez_liste()
     def usun_rozmowe(self, d):
         obecna = self.rozm and self.rozm.get('plik') == d['plik']; obecna and self.zakoncz()
         try: os.remove(os.path.join(ROZMOWY, d['plik']))
         except OSError: pass
+        self.wszystkie.pop(d['plik'], None)
         if obecna: self.nowa()
         self.odswiez_liste()
     def usun_wszystkie(self):
@@ -317,16 +398,16 @@ class Okno(Adw.ApplicationWindow):
             if r != 'tak': return
             self.zakoncz()
             for f in os.listdir(ROZMOWY) if os.path.isdir(ROZMOWY) else []: os.remove(os.path.join(ROZMOWY, f))
-            self.nowa(); self.odswiez_liste()
+            self.wszystkie = {}; self.nowa(); self.odswiez_liste()
         d.connect('response', odp); d.present(self)
     def wyczysc(self):
         while (c := self.srodek.get_first_child()): self.srodek.remove(c)
         self.zach = self.chipy = None; self.nadole = True
     def nowa(self):
-        self.zakoncz(); self.rozm = {'wiad': []}; self.lista.unselect_all(); self.wyczysc(); self.podzial.set_show_content(True); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_bottom=16); i = Gtk.Image(icon_name='mistos-ai', pixel_size=92); i.add_css_class('logo'); v.append(i); v.append(tekst(_('W czym pomóc?'), 'powitanie'))
-        f = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=2, min_children_per_line=1, homogeneous=True, row_spacing=10, column_spacing=10)
-        for ik, kol, t, p in random.sample(ZACHETY, 6): b = Gtk.Box(spacing=13); b.append(kafelek(ik, kol)); b.append(Gtk.Label(label=_(t), xalign=0, wrap=True, hexpand=True)); g = Gtk.Button(child=b); g.add_css_class('zacheta'); g.connect('clicked', lambda _x, p=p or t: self.wyslij(_(p))); f.append(Gtk.FlowBoxChild(child=g, focusable=False))
-        v.append(f); los = Gtk.Button(label=_('Inne pytania'), halign=Gtk.Align.CENTER); los.add_css_class('chip'); los.connect('clicked', lambda _x: self.nowa()); v.append(los); self.srodek.append(v); self.zach = v; self.pole.grab_focus()
+        self.zakoncz(); self.rozm = {'wiad': []}; self.lista.unselect_all(); self.wyczysc(); self.podzial.set_show_content(True); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_bottom=16); i = Gtk.Image(icon_name='mistos-ai', pixel_size=76); i.add_css_class('logo'); v.append(i); v.append(tekst(_('W czym pomóc?'), 'powitanie'))
+        f = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=2, min_children_per_line=1 if self.waskie else 2, homogeneous=True, row_spacing=10, column_spacing=10); self.siatka_z = f   # dwie rowne kolumny takze wtedy, gdy trafi sie dlugie pytanie
+        for ik, kol, t, p, _pora in zachety(): b = Gtk.Box(spacing=13); b.append(kafelek(ik, kol)); b.append(Gtk.Label(label=_(t), xalign=0, wrap=True, hexpand=True, max_width_chars=18)); g = Gtk.Button(child=b); g.add_css_class('zacheta'); g.connect('clicked', lambda _x, p=p or t: self.wyslij(_(p))); f.append(Gtk.FlowBoxChild(child=g, focusable=False))
+        v.append(f); los = Gtk.Button(label=_('Inne pytania'), halign=Gtk.Align.CENTER); los.add_css_class('chip'); los.connect('clicked', lambda _x: self.nowa()); v.append(los); self.srodek.append(v); self.zach = v; self.fokus()
     def otworz(self, d):
         if self.pisze and self.rozm.get('plik') == d.get('plik'): return
         self.zakoncz(); self.rozm = d; self.wyczysc(); self.podzial.set_show_content(True)
@@ -337,7 +418,7 @@ class Okno(Adw.ApplicationWindow):
                 if os.path.exists(o): w.obraz(o, m.get('opis', ''))
             w.koniec(); self.srodek.append(w)
         if d['wiad'] and d['wiad'][-1]['role'] == 'assistant': self.po_odpowiedzi(d['wiad'][-1]['content'], pytania=False)
-        self.pole.grab_focus()
+        self.fokus()
 
     # ------------------------------------------------ pytanie i odpowiedz
     def wyslij(self, t):
@@ -346,7 +427,7 @@ class Okno(Adw.ApplicationWindow):
             GLib.timeout_add(200, lambda: self.wyslij(t) and False); return
         if not t and self.zal: t = _('Co jest na tym zdjęciu?') if self.zal[0]['dane']['rodzaj'] == 'obraz' else _('Co dzieje się w tym filmie?') if self.zal[0]['dane']['rodzaj'] == 'film' else _('O czym jest ten plik?')
         if not t or not silnik_ai.gotowy(): return
-        self.zakoncz(); profil.dodaj('ai')
+        self.zakoncz(); profil.dodaj('ai'); self.fokus()   # zanim zniknie klikniety przycisk: inaczej fokus przeskakuje na tekst w dymku i zaznacza go caly
         if self.zach: self.srodek.remove(self.zach); self.zach = None
         zal = [x['dane'] for x in self.zal]; [self.usun_zal(x) for x in list(self.zal)]; m = {'role': 'user', 'content': t, **({'zal': zal} if zal else {})}
         if Z.chce_plik(t) and not O.chce(t): m['dopisek'] = Z.DOPISEK
@@ -355,13 +436,20 @@ class Okno(Adw.ApplicationWindow):
         """wsk: jednorazowa wskazowka (dluzej, krocej...), ktorej nie ma w zapisanej rozmowie."""
         if self.chipy: self.srodek.remove(self.chipy); self.chipy = None
         wzrok = bool(silnik_ai.model() and silnik_ai.model().widzi) and any(x.get('obrazy') for m in self.rozm['wiad'][-6:] for x in m.get('zal') or [])
-        self.silnik.przerwij_krotkie(); self.nadole = True; self.obudz(wzrok); d = Dymek('ai'); d.ustaw(_('Oglądam…') if wzrok else '…' if self.silnik.dziala() and not (self.budzenie and self.budzenie.is_alive()) else _('Budzę model…')); d.add_css_class('mysli'); self.srodek.append(d); self.pisze = True; self.wys.set_icon_name('media-playback-stop-symbolic'); s = self.silnik; surowe = [dict(m) for m in self.rozm['wiad']]; stan = self.odp = {'t': '', 'nowe': False, 'koniec': False, 'dymek': d, 'rozm': self.rozm}
+        self.silnik.przerwij_krotkie(); self.nadole = True; self.obudz(wzrok); d = Dymek('ai'); d.czeka(_('Oglądam…') if wzrok else '' if self.silnik.dziala() and not (self.budzenie and self.budzenie.is_alive()) else _('Budzę model…')); self.srodek.append(d); self.pisze = True; self.wys.set_icon_name('media-playback-stop-symbolic'); s = self.silnik; surowe = [dict(m) for m in self.rozm['wiad']]; stan = self.odp = {'t': '', 'pok': 0, 'gotowe': None, 'koniec': False, 'dymek': d, 'rozm': self.rozm}; pocz = time.monotonic(); ost = [pocz]
         if wsk and surowe: surowe[-1]['dopisek'] = '\n'.join(x for x in (surowe[-1].get('dopisek'), wsk) if x)
-        def rysuj():   # najwyzej kilkanascie razy na sekunde, zeby pisanie bylo plynne
+        def rysuj():
+            """Model oddaje tekst nierowno, po kilka liter. Na ekran trafia rownym tempem: zaleglosc znika w ok. 0,4 s, wiec nic sie nie spoznia ani nie skacze."""
             if stan['koniec']: return False
-            if stan['nowe']: stan['nowe'] = False; d.remove_css_class('mysli'); d.ustaw(silnik_ai.bez_znacznikow(stan['t']) or '…')
-            return not stan['koniec']
-        GLib.timeout_add(240 if LEKKO else 80, rysuj)
+            n = time.monotonic(); dt, ost[0] = n - ost[0], n; t = stan['t']
+            if not t:
+                if n - pocz > 3 and self.silnik.dziala() and not (self.budzenie and self.budzenie.is_alive()): d.czeka(_('Czytam pytanie…') if n - pocz < 12 else _('Jeszcze chwila, komputer liczy…'))
+            else:
+                zal = len(t) - stan['pok']
+                if zal > 0: stan['pok'] = min(len(t), stan['pok'] + max(1, math.ceil(zal * min(1, dt / (.16 if stan['gotowe'] else .42))))); d.ustaw(re.sub(r'```[^\n`]*$', '', silnik_ai.bez_znacznikow(t[:stan['pok']])), True)   # nazwa jezyka kodu dopiero cala
+            if stan['gotowe'] and stan['pok'] >= len(t): self.domknij(stan, stan['gotowe'][0]); return False
+            return True
+        GLib.timeout_add(75 if LEKKO else 28, rysuj)
         def praca():
             err = None
             try:
@@ -371,11 +459,11 @@ class Okno(Adw.ApplicationWindow):
                 wiad = [{'role': 'system', 'content': self.system}] + [Z.dla_modelu(m, s.wzrok) for m in surowe]
                 for k in s.rozmowa(wiad):
                     if stan['koniec']: return
-                    stan['t'] += k; stan['nowe'] = True
+                    stan['t'] += k
             except Exception as e: err = str(e)   # brak pamieci, silnik nie wstal, przerwane polaczenie: komunikat w dymku
-            na_okno(self.domknij, stan, err)
+            stan['gotowe'] = (err,)
         threading.Thread(target=praca, daemon=True).start()
-    odp = None
+    odp = None; byly_pytania = []
     def zakoncz(self):
         """Uzytkownik zamknal okno, przerwal albo zaczal cos innego: to, co juz napisane, zostaje w rozmowie, a model od razu przestaje liczyc."""
         if self.pisze and self.odp: self.odp.get('rysunek') and self.odp['rysunek'].przerwij(); self.silnik.przerwij(); self.domknij(self.odp)
@@ -385,7 +473,7 @@ class Okno(Adw.ApplicationWindow):
         stan['koniec'] = True; self.pisze = False; self.wys.set_icon_name('mail-send-symbolic'); d, c, r = stan['dymek'], stan['t'], stan['rozm']; d.remove_css_class('mysli')
         if c: d.ustaw(silnik_ai.bez_znacznikow(c) or '…'); d.koniec(); r['wiad'].append({'role': 'assistant', 'content': c}); self.zapisz_rozmowe(r); self.wolny_model()
         else: d.ustaw((_('Nie udało się uruchomić asystenta.') + ' ' + err) if err else _('Przerwano.'))
-        if r is self.rozm: self.po_odpowiedzi(c, pytania=bool(c) and not err and self.get_visible()); self.pole.grab_focus()
+        if r is self.rozm: self.po_odpowiedzi(c, pytania=bool(c) and not err and self.get_visible()); self.fokus()
         return False
     def na_dol(self):
         """Po dolozeniu czegos pod odpowiedzia: przewin, jesli uzytkownik byl na dole rozmowy."""
@@ -461,10 +549,10 @@ class Okno(Adw.ApplicationWindow):
             v.append(b)
         self.srodek.append(v); self.na_dol()
         # propozycje wymysla model; po krotkim "czesc" albo "dzieki" nie ma czego proponowac
-        if not (c and pytania) or not wczytaj().get('pytania', True) or len(czysty) < 60: return
+        if not (c and pytania) or not wczytaj().get('pytania', True) or U.czytaj(U.PULPIT, 'ai-propozycje') is False or len(czysty) < 60: return
         s = self.silnik; wiad = [{'role': 'system', 'content': self.system}] + [Z.dla_modelu(m, s.wzrok) for m in self.rozm['wiad']]
         def praca():
-            try: w = s.pytania(wiad)
+            try: w = s.pytania(wiad, self.byly_pytania); self.byly_pytania = (self.byly_pytania + w)[-12:]
             except Exception: return   # uzytkownik juz pisze dalej: podpowiedzi nie sa potrzebne
             def pokaz():
                 if self.chipy is not v or len(w) < 3: return
@@ -488,7 +576,7 @@ class Okno(Adw.ApplicationWindow):
         """Wywolanie z menu Start, bledu, sklepu albo skrotu Super+I."""
         if not silnik_ai.gotowy(): return
         if pytanie: self.nowa(); self.wyslij(pytanie); return
-        if not tekst_ or not tekst_.strip(): self.pole.grab_focus(); return
+        if not tekst_ or not tekst_.strip(): self.fokus(); return
         self.nowa(); self.srodek.remove(self.zach); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_bottom=16); v.append(tekst(_('Zaznaczony tekst'), 'powitanie')); l = Dymek('ai'); l.ustaw(tekst_.strip()[:700] + ('…' if len(tekst_.strip()) > 700 else '')); v.append(l); f = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=2, homogeneous=True, row_spacing=10, column_spacing=10)
         for ik, kol, n, p in (('dialog-question-symbolic', 'niebieski', 'Wyjaśnij prosto', 'Wyjaśnij prosto ten tekst:'), ('format-justify-left-symbolic', 'zielony', 'Streść', 'Streść w kilku zdaniach ten tekst:'), ('document-edit-symbolic', 'pomarancz', 'Popraw błędy', 'Popraw błędy w tym tekście i podaj tylko poprawioną wersję:'), ('preferences-desktop-locale-symbolic', 'fiolet', 'Przetłumacz na polski' if PL else 'Translate to English', 'Przetłumacz na polski ten tekst:' if PL else 'Translate this text to English:')):
             b = Gtk.Box(spacing=13); b.append(kafelek(ik, kol)); b.append(Gtk.Label(label=_(n), xalign=0)); g = Gtk.Button(child=b); g.add_css_class('zacheta'); g.connect('clicked', lambda _x, p=p: self.wyslij(_(p) + '\n\n' + tekst_.strip())); f.append(Gtk.FlowBoxChild(child=g, focusable=False))

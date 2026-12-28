@@ -9,13 +9,13 @@ cd "$(dirname "$(readlink -f "$0")")"
 
 SUITE=resolute
 MIRROR=${MIRROR:-http://archive.ubuntu.com/ubuntu}
-VERSION=0.5
+VERSION=0.6
 HERE=$(pwd -P)
 ROOT=$HERE/work/root
 ISO=$HERE/work/iso
 OUT=$HERE/MistOS-$VERSION-amd64.iso
 
-apt-get install -y debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common mtools python3
+apt-get install -y debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common mtools dosfstools python3
 [[ -e /usr/share/debootstrap/scripts/$SUITE ]] || ln -s gutsy "/usr/share/debootstrap/scripts/$SUITE"
 
 umount_all() { for m in dev/pts dev proc sys run; do if mountpoint -q "$ROOT/$m"; then umount -l "$ROOT/$m"; fi; done; }
@@ -82,10 +82,4 @@ cp -r grafika/grub/icons grafika/grub/*.png grafika/grub/theme.txt grafika/grub/
 cp /usr/share/grub/unicode.pf2 "$ISO/boot/grub/fonts/"
 python3 grafika/grub/grub-cfg.py > "$ISO/boot/grub/grub.cfg"
 
-# sumy kontrolne dla testu nosnika przy starcie (casper-md5check)
-(cd "$ISO" && find . -type f ! -name md5sum.txt -print0 | sort -z | xargs -0 md5sum > "$HERE/work/md5sum.txt" && mv "$HERE/work/md5sum.txt" .)
-
-grub-mkrescue -o "$HERE/work/nowy.iso" "$ISO" -- -volid MISTOS
-mv "$HERE/work/nowy.iso" "$OUT"
-(cd "$HERE" && sha256sum "${OUT##*/}" > "$OUT.sha256")
-echo "Gotowe: $OUT"
+./obraz.sh "$ROOT" "$ISO" "$OUT"

@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Name=Trash
+Name[pl]=Kosz
+Name[de]=Papierkorb
+Name[es]=Papelera
+Name[fr]=Corbeille
+Name[it]=Cestino
+Name[uk]=Кошик
+Name[cs]=Koš
+Name[sk]=Kôš
+Comment=Restore or permanently delete files
+Comment[pl]=Przywracaj usunięte pliki albo opróżnij kosz
+Exec=mistos-kosz %u
+Icon=mistos-kosz
+Categories=System;Utility;
+MimeType=x-scheme-handler/trash;
+StartupWMClass=pl.mistos.kosz
+Keywords=trash;bin;delete;restore;recycle;kosz;usunięte;przywróć;opróżnij;

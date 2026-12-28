@@ -3,7 +3,12 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 from tlumaczenia import _
 
 SKROTY = 'org.gnome.settings-daemon.plugins.media-keys'; SK_KAT = '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/'
-def napis(b): ok, k, m = Gtk.accelerator_parse(b); return Gtk.accelerator_get_label(k, m) if ok and k else b
+NAZWY = {'Super': 'Win', 'Escape': 'Esc', 'Print': 'Print Screen', 'Space': _('spacja').capitalize(), 'Delete': 'Del'}
+def napis(b):
+    """<Super><Shift>s -> Win + Shift + S; kolejnosc jak na zwyklych klawiaturach."""
+    ok, k, m = Gtk.accelerator_parse(b)
+    if not ok or not k: return b
+    c = [n for n, x in (('Ctrl', Gdk.ModifierType.CONTROL_MASK), ('Win', Gdk.ModifierType.SUPER_MASK), ('Alt', Gdk.ModifierType.ALT_MASK), ('Shift', Gdk.ModifierType.SHIFT_MASK)) if m & x]; l = Gtk.accelerator_get_label(k, 0); return ' + '.join(c + [{'Left': '←', 'Right': '→', 'Up': '↑', 'Down': '↓'}.get(l) or NAZWY.get(l, l)])
 def kto_ma(b, pomin=''):
     """Kto juz uzywa skrotu; pomin: sciezka wlasnego skrotu albo 'schemat klucz'."""
     l = Gio.Settings.new(SKROTY)

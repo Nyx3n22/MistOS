@@ -1,0 +1,16 @@
+#!/usr/bin/python3 -I
+"""Zanim ktos sie zaloguje: pliki, z ktorych korzysta kazde okno MistOS (GTK, czcionki, ikony, programy), trafiaja z dysku do pamieci podrecznej.
+Pierwsze otwarcie Ustawien, Plikow czy Sklepu nie czeka wtedy na dysk. Pamiec podreczna oddaje sie sama, gdy potrzebuje jej program albo gra."""
+import glob, os
+def wczytaj(p):
+    try:
+        f = os.open(p, os.O_RDONLY | os.O_CLOEXEC)
+        try: r = os.fstat(f).st_size; os.posix_fadvise(f, 0, 0, os.POSIX_FADV_WILLNEED); return r
+        finally: os.close(f)
+    except OSError: return 0
+razem = 0
+with open('/usr/share/mistos/rozgrzewka.txt', encoding='utf-8') as l: pliki = [x.strip() for x in l if x.startswith('/')]
+for p in dict.fromkeys(glob.glob('/usr/share/mistos/__pycache__/*.pyc') + pliki):
+    razem += wczytaj(p)
+    if razem > 260e6: break
+print(f'wczytano {razem / 1e6:.0f} MB')

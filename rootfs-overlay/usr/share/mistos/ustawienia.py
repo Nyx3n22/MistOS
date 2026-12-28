@@ -213,3 +213,14 @@ def przywroc_domyslne():
             g = ustawienie(s, k)
             if g: g.reset(k)
     styl_programow()
+
+def kosz(widoczny):
+    """Kosz w Starcie i wyszukiwarce: chowamy go wlasna kopia pliku .desktop z NoDisplay (otwieranie trash:/// dziala dalej)."""
+    zapisz(PULPIT, 'kosz', bool(widoczny)); kat = os.path.join(GLib.get_user_data_dir(), 'applications'); p = os.path.join(kat, 'mistos-kosz.desktop')
+    if widoczny:
+        if os.path.exists(p): os.remove(p)
+        return
+    try: t = open('/usr/share/applications/mistos-kosz.desktop', encoding='utf-8').read()
+    except OSError: return
+    os.makedirs(kat, exist_ok=True)
+    with open(p, 'w', encoding='utf-8') as f: f.write(t.replace('[Desktop Entry]\n', '[Desktop Entry]\nNoDisplay=true\n', 1))

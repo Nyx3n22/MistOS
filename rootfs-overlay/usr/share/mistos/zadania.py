@@ -5,21 +5,22 @@ import cairo
 import gi
 gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1')
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
-import styl
+import narzedzie, styl
 import zadania_dane as Z
 from tlumaczenia import _
 from wspolne import LEKKO, Wybor, blad, kafelek, na_okno
 
 CO_ILE = 2000 if LEKKO else 1500; PUNKTY = 60
 KOL = {'cpu': (.23, .51, .88), 'mem': (.53, .35, .84), 'dysk': (.22, .64, .36), 'siec': (.90, .49, .20), 'gpu': (.84, .34, .56)}
-CSS = '''
-.zadania .zakladki { background: alpha(currentColor, .06); border-radius: 99px; padding: 3px; } .zadania .zakladki button { border-radius: 99px; padding: 3px 15px; min-height: 26px; font-weight: 500; background: none; box-shadow: none; } .zadania .zakladki button:hover { background: alpha(currentColor, .07); } .zadania .zakladki button:checked { background: var(--accent-bg-color); color: var(--accent-fg-color); font-weight: 600; }
-.zadania .kolumny { padding: 4px 22px 6px 22px; border-bottom: 1px solid alpha(currentColor, .09); } .zadania .kolumny button { padding: 4px 8px; border-radius: 9px; font-weight: 400; } .zadania .kolumny .suma { font-size: 19px; font-weight: 600; letter-spacing: -.3px; } .zadania .kolumny .nazwa { font-size: 12.5px; opacity: .65; }
-.zadania listview.proc { background: none; padding: 4px 14px 16px; } .zadania listview.proc > row { border-radius: 9px; padding: 0 8px; min-height: 36px; margin: 0; } .zadania listview.proc > row:hover { background: alpha(currentColor, .05); } .zadania listview.proc > row:selected { background: alpha(var(--accent-bg-color), .14); box-shadow: inset 0 0 0 1.5px var(--accent-bg-color); color: inherit; }
-.zadania .dzial { font-size: 13px; font-weight: 700; opacity: .62; } .zadania .glowa { padding: 10px 6px 2px; } .zadania .ile { font-size: 12px; opacity: .55; } .zadania .cicha { opacity: .5; } .zadania .strz { min-width: 22px; min-height: 22px; padding: 0; border-radius: 7px; } .zadania .dziecko label.naz { opacity: .78; }
+CSS = narzedzie.CSS + '''
+.zadania .kolumny { padding: 5px 14px 4px 14px; border-bottom: 1px solid alpha(currentColor, .09); } .zadania .kolumny button { padding: 4px 8px; border-radius: 9px; font-weight: 400; } .zadania .kolumny .suma { font-size: 19px; font-weight: 600; letter-spacing: -.3px; } .zadania .kolumny .nazwa { font-size: 13px; opacity: .65; }
+.zadania .miary { margin: 4px 22px 12px; } .zadania .miara { padding: 11px 13px 10px; border-radius: 15px; background: var(--card-bg-color); border: 1px solid alpha(currentColor, .085); box-shadow: none; } .zadania .miara:hover { background: alpha(currentColor, .045); } .zadania .miara .t { font-size: 13px; font-weight: 600; opacity: .70; } .zadania .miara .w { font-size: 20px; font-weight: 700; letter-spacing: -.4px; font-variant-numeric: tabular-nums; }
+.zadania .ramka { margin: 0 22px 14px; } .zadania .ramka > scrolledwindow { border-radius: 0 0 14px 14px; } .zadania .stan-us { min-width: 9px; min-height: 9px; border-radius: 99px; background: #37a35d; } .zadania .stan-us.stoi { background: alpha(currentColor, .28); } .zadania .stan-us.blad { background: #d94a52; }
+.zadania listview.proc { background: none; padding: 4px 8px 14px; } .zadania listview.proc > row { border-radius: 9px; padding: 0 8px; min-height: 36px; margin: 0; } .zadania listview.proc > row:hover { background: alpha(currentColor, .05); } .zadania listview.proc > row:selected { background: alpha(var(--accent-bg-color), .14); box-shadow: inset 0 0 0 1.5px var(--accent-bg-color); color: inherit; }
+.zadania .dzial { font-size: 13px; font-weight: 700; opacity: .62; } .zadania .glowa { padding: 10px 6px 2px; } .zadania .ile { font-size: 13px; opacity: .55; } .zadania .cicha { opacity: .5; } .zadania .strz { min-width: 22px; min-height: 22px; padding: 0; border-radius: 7px; } .zadania .dziecko label.naz { opacity: .78; }
 .zadania .kom { font-size: 14px; font-variant-numeric: tabular-nums; border-radius: 7px; padding: 5px 9px; margin: 2px 2px; } .zadania .c1 { background: rgba(59,130,224,.09); } .zadania .c2 { background: rgba(59,130,224,.20); } .zadania .c3 { background: rgba(59,130,224,.36); } .zadania .c4 { background: rgba(230,126,52,.42); } .zadania .c5 { background: rgba(217,74,82,.55); }
 .zadania popover.menu contents { padding: 6px; min-width: 216px; } .zadania popover.menu button { font-weight: 450; padding: 4px 11px; min-height: 26px; border-radius: 8px; }
-.zadania .dol { padding: 9px 16px; border-top: 1px solid alpha(currentColor, .09); } .zadania .drobne { font-size: 12.5px; opacity: .62; }
+.zadania .dol { padding: 0 22px 16px; } .zadania .drobne { font-size: 13px; opacity: .62; }
 .zadania .zasoby { background: none; padding: 6px 10px; } .zadania .zasoby row { border-radius: 13px; padding: 9px 11px; margin: 2px 0; } .zadania .zasoby row:selected { background: alpha(currentColor, .10); color: inherit; } .zadania .zasoby .nazwa { font-weight: 600; } .zadania .zas-tyt { font-size: 25px; font-weight: 700; letter-spacing: -.4px; } .zadania .wart { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .zadania progressbar.cz > trough { min-height: 7px; } .zadania progressbar.cz > trough > progress { min-height: 7px; background: #37a35d; }
 '''
@@ -72,18 +73,18 @@ class Wykres(Gtk.DrawingArea):
 class Zasob:
     def __init__(self, rodz, ident, nazwa, model, kolor, skala, serii=1): self.rodz, self.ident, self.nazwa, self.model, self.kolor, self.skala = rodz, ident, nazwa, model, kolor, skala; self.h = [deque(maxlen=PUNKTY) for _x in range(serii)]; self.krotko = ''; self.staty = []; self.wiersz = None
 
-class Okno(Adw.ApplicationWindow):
+class Okno(narzedzie.OknoNarzedzia):
     def __init__(self, app):
-        super().__init__(application=app, title=_('Menedżer zadań'), width_request=380, height_request=360); styl.rozmiar_okna(self, 940, 680); [self.add_css_class(k) for k in ('mist', 'zadania')]; self.pom = Z.Pomiar(); self.programy = {}; self.wpisy = {}; self.dzialy = {n: Wpis('dzial', f'd{n}', t) for n, t in enumerate((_('Programy'), _('W tle'), _('System')))}; self.sort, self.malej = 'cpu', True; self.zwiaz = {}; self.nad = False; self.trwa = False; self.zas = {}; self.szukane = ''; self.dane = None; self.okna = {}; self.zaznacz_po = None; self.licz = 0
-        h = Adw.HeaderBar(); z = Gtk.Box(css_classes=['zakladki']); self.zak = {}; gr = None
-        for i, t in (('procesy', _('Procesy')), ('wydajnosc', _('Wydajność')), ('start', _('Autostart'))): b = Gtk.ToggleButton(label=t, group=gr); gr = gr or b; b.connect('toggled', lambda b, i=i: b.get_active() and self.strona(i)); z.append(b); self.zak[i] = b
-        h.set_title_widget(z); self.b_szu = Gtk.ToggleButton(icon_name='system-search-symbolic', tooltip_text=_('Szukaj (Ctrl+F)')); h.pack_start(self.b_szu); self.szu = Gtk.SearchEntry(placeholder_text=_('Nazwa programu albo numer procesu'), hexpand=True); self.pas = Gtk.SearchBar(child=Adw.Clamp(child=self.szu, maximum_size=460)); self.pas.connect_entry(self.szu); self.pas.set_key_capture_widget(self); self.b_szu.bind_property('active', self.pas, 'search-mode-enabled', GObject.BindingFlags.BIDIRECTIONAL); self.szu.connect('search-changed', lambda e: (setattr(self, 'szukane', e.get_text().strip().casefold()), self.uloz(True)))
-        self.stos = Gtk.Stack(vexpand=True); self.stos.add_named(self.s_procesy(), 'procesy'); self.stos.add_named(self.s_wydajnosc(), 'wydajnosc'); self.stos.add_named(self.s_start(), 'start'); self.dymki = Adw.ToastOverlay(child=self.stos); w = Adw.ToolbarView(content=self.dymki); w.add_top_bar(h); w.add_top_bar(self.pas); self.set_content(w)
-        bp = Adw.Breakpoint.new(Adw.BreakpointCondition.parse('max-width: 620px')); bp.add_setter(self.kol['dysk'], 'visible', False); bp.connect('apply', lambda _b: self.wasko(True)); bp.connect('unapply', lambda _b: self.wasko(False)); self.waskie = False; self.add_breakpoint(bp)
-        k = Gtk.EventControllerKey(); k.connect('key-pressed', self.klawisz); self.add_controller(k); self.connect('notify::suspended', lambda *_x: self.is_suspended() or self.takt()); self.zak['procesy'].set_active(True); self.wczytaj_programy(); Gio.AppInfoMonitor.get().connect('changed', lambda _m: self.wczytaj_programy()); self.takt(); GLib.timeout_add(450, lambda: self.takt() and False); GLib.timeout_add(CO_ILE, self.takt)
+        super().__init__(app, _('Menedżer zadań'), 'mistos-zadania', 1040, 720, 'zadania'); self.pom = Z.Pomiar(); self.programy = {}; self.wpisy = {}; self.dzialy = {n: Wpis('dzial', f'd{n}', t) for n, t in enumerate((_('Programy'), _('W tle'), _('System')))}; self.sort, self.malej = 'cpu', True; self.zwiaz = {}; self.nad = False; self.trwa = False; self.zas = {}; self.szukane = ''; self.dane = None; self.okna = {}; self.zaznacz_po = None; self.licz = 0
+        self.b_szu = Gtk.ToggleButton(icon_name='system-search-symbolic', tooltip_text=_('Szukaj (Ctrl+F)'), css_classes=['flat']); n = Gtk.Button(child=Adw.ButtonContent(icon_name='list-add-symbolic', label=_('Uruchom zadanie')), css_classes=['flat']); n.connect('clicked', lambda _b: self.uruchom()); self.akcje.append(self.b_szu); self.akcje.append(n)
+        self.szu = Gtk.SearchEntry(placeholder_text=_('Nazwa programu albo numer procesu'), hexpand=True); self.pas = Gtk.SearchBar(child=Adw.Clamp(child=self.szu, maximum_size=460)); self.pas.connect_entry(self.szu); self.pas.set_key_capture_widget(self); self.b_szu.bind_property('active', self.pas, 'search-mode-enabled', GObject.BindingFlags.BIDIRECTIONAL); self.szu.connect('search-changed', lambda e: (setattr(self, 'szukane', e.get_text().strip().casefold()), self.uloz(True))); self.prawa.insert_child_after(self.pas, self.belka)
+        for i, t, ik, s in (('procesy', _('Procesy'), ('view-list-symbolic', 'niebieski'), self.s_procesy()), ('wydajnosc', _('Wydajność'), ('utilities-system-monitor-symbolic', 'zielony'), self.s_wydajnosc()), ('start', _('Autostart'), ('media-playback-start-symbolic', 'fiolet'), self.s_start()), ('uslugi', _('Usługi'), ('emblem-system-symbolic', 'szary'), self.s_uslugi())): self.dodaj(i, t, ik, s)
+        self.waskie = False
+        k = Gtk.EventControllerKey(); k.connect('key-pressed', self.klawisz); self.add_controller(k); self.connect('notify::suspended', lambda *_x: self.is_suspended() or self.takt()); self.idz('procesy'); self.wczytaj_programy(); Gio.AppInfoMonitor.get().connect('changed', lambda _m: self.wczytaj_programy()); self.takt(); GLib.timeout_add(450, lambda: self.takt() and False); GLib.timeout_add(CO_ILE, self.takt)
     def wczytaj_programy(self): self.programy = {a.get_id().removesuffix('.desktop'): a for a in Gio.AppInfo.get_all() if a.get_id()}
-    def wasko(self, t): self.waskie = t; [w.kom['dysk'].set_visible(not t and w.w.rodz != 'dzial') for w in self.zwiaz.values()]; self.podz.set_orientation(Gtk.Orientation.VERTICAL if t else Gtk.Orientation.HORIZONTAL); self.zl_s.set_size_request(-1 if t else 236, 190 if t else -1); self.zl_s.set_vexpand(not t)
-    def strona(self, i): self.stos.set_visible_child_name(i); self.b_szu.set_visible(i == 'procesy'); i != 'procesy' and self.b_szu.set_active(False); i == 'start' and self.lista_startu(); self.dane and self.pokaz()
+    def waskie_okno(self, t):
+        super().waskie_okno(t); self.waskie = t; self.kol['dysk'].set_visible(not t); [w.kom['dysk'].set_visible(not t and w.w.rodz != 'dzial') for w in self.zwiaz.values()]; self.podz.set_orientation(Gtk.Orientation.VERTICAL if t else Gtk.Orientation.HORIZONTAL); self.zl_s.set_size_request(-1 if t else 236, 190 if t else -1); self.zl_s.set_vexpand(not t); [m.set_visible(not t or i < 2) for i, m in enumerate(self.miary.values())]
+    def przy_zmianie(self, i): self.b_szu.set_visible(i == 'procesy'); i != 'procesy' and self.b_szu.set_active(False); i == 'start' and self.lista_startu(); i == 'uslugi' and self.lista_uslug(); self.dane and self.pokaz()
     # ---------------------------------------------------------------- pomiar
     def takt(self):
         if self.is_suspended() or self.trwa: return True   # zminimalizowane okno nic nie liczy
@@ -109,7 +110,8 @@ class Okno(Adw.ApplicationWindow):
         self.pokaz()
     def pokaz(self):
         i = self.stos.get_visible_child_name(); p, s, g = self.dane
-        if i == 'procesy': self.uloz()
+        self.stopka.set_label(_('Komputer działa od {}').format(okres(s['czas'])))
+        if i == 'procesy': self.uloz(); self.odswiez_miary()
         elif i == 'wydajnosc': self.rysuj_zasoby()
     # ---------------------------------------------------------------- procesy
     def s_procesy(self):
@@ -118,9 +120,19 @@ class Okno(Adw.ApplicationWindow):
         f.connect('bind', wiaz); f.connect('unbind', lambda _f, li: self.zwiaz.pop(li.get_item(), None)); self.lista = Gtk.ListView(model=self.wyb, factory=f, css_classes=['proc']); self.lista.connect('activate', lambda _l, n: self.rozwin(self.model.get_item(n)))
         m = Gtk.EventControllerMotion(); m.connect('enter', lambda *_x: setattr(self, 'nad', True)); m.connect('leave', lambda _m: setattr(self, 'nad', False)); self.lista.add_controller(m); kol = Gtk.Box(css_classes=['kolumny']); self.kol = {}; self.suma = {}; self.strzalki = {}
         for k, t in (('nazwa', _('Nazwa')), ('cpu', _('Procesor')), ('mem', _('Pamięć')), ('dysk', _('Dysk'))):
-            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.END); su = Gtk.Label(xalign=1, css_classes=['suma'], visible=k != 'nazwa'); d = Gtk.Box(spacing=4, halign=Gtk.Align.START if k == 'nazwa' else Gtk.Align.END); st = Gtk.Image(icon_name='pan-down-symbolic', pixel_size=12, visible=False); d.append(st); d.append(Gtk.Label(label=t, css_classes=['nazwa'])); v.append(su); v.append(d); b = Gtk.Button(child=v, css_classes=['flat'], hexpand=k == 'nazwa', width_request=SZER.get(k, -1) + 4 if k in SZER else -1, valign=Gtk.Align.END); b.connect('clicked', lambda _b, k=k: self.sortuj(k)); kol.append(b); self.kol[k], self.suma[k], self.strzalki[k] = b, su, st
-        dol = Gtk.Box(spacing=10, css_classes=['dol']); n = Gtk.Button(css_classes=['flat'], child=Adw.ButtonContent(icon_name='list-add-symbolic', label=_('Uruchom zadanie'))); n.connect('clicked', lambda _b: self.uruchom()); self.l_ile = Gtk.Label(hexpand=True, xalign=1, css_classes=['drobne'], ellipsize=Pango.EllipsizeMode.END); self.b_kon = Gtk.Button(label=_('Zakończ zadanie'), sensitive=False, css_classes=['suggested-action']); self.b_kon.connect('clicked', lambda _b: self.zakoncz(self.wybrany())); [dol.append(x) for x in (n, self.l_ile, self.b_kon)]; self.nic = Adw.StatusPage(icon_name='system-search-symbolic', title=_('Nic nie znaleziono'), css_classes=['compact'], vexpand=True, visible=False); self.przew = Gtk.ScrolledWindow(child=self.lista, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
-        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); [v.append(x) for x in (kol, self.przew, self.nic, dol)]; self.znak_sortu(); return v
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.END); su = Gtk.Label(xalign=1, css_classes=['suma'], visible=False); d = Gtk.Box(spacing=4, halign=Gtk.Align.START if k == 'nazwa' else Gtk.Align.END); st = Gtk.Image(icon_name='pan-down-symbolic', pixel_size=12, visible=False); d.append(st); d.append(Gtk.Label(label=t, css_classes=['nazwa'])); v.append(su); v.append(d); b = Gtk.Button(child=v, css_classes=['flat'], hexpand=k == 'nazwa', width_request=SZER.get(k, -1) + 4 if k in SZER else -1, valign=Gtk.Align.END); b.connect('clicked', lambda _b, k=k: self.sortuj(k)); kol.append(b); self.kol[k], self.suma[k], self.strzalki[k] = b, su, st
+        dol = Gtk.Box(spacing=10, css_classes=['dol']); self.l_ile = Gtk.Label(hexpand=True, xalign=0, css_classes=['drobne'], ellipsize=Pango.EllipsizeMode.END); self.b_kon = Gtk.Button(label=_('Zakończ zadanie'), sensitive=False, css_classes=['suggested-action']); self.b_kon.connect('clicked', lambda _b: self.zakoncz(self.wybrany())); [dol.append(x) for x in (self.l_ile, self.b_kon)]; self.nic = Adw.StatusPage(icon_name='system-search-symbolic', title=_('Nic nie znaleziono'), css_classes=['compact'], vexpand=True, visible=False); self.przew = Gtk.ScrolledWindow(child=self.lista, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        ram = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['karta', 'ramka'], overflow=Gtk.Overflow.HIDDEN); [ram.append(x) for x in (kol, self.przew, self.nic)]; v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); [v.append(x) for x in (self.s_miary(), ram, dol)]; self.znak_sortu(); return v
+    # cztery karty nad lista: wartosc teraz i wykres ostatniej minuty; klikniecie otwiera Wydajnosc
+    def s_miary(self):
+        g = Gtk.Box(spacing=10, homogeneous=True, css_classes=['miary']); self.miary = {}
+        for k, t in (('cpu', _('Procesor')), ('mem', _('Pamięć')), ('dysk', _('Dysk')), ('siec', _('Sieć'))):
+            b = Gtk.Button(css_classes=['miara']); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3); b.w = Gtk.Label(xalign=0, css_classes=['w'], label='–', ellipsize=Pango.EllipsizeMode.END); b.wyk = Wykres(KOL[k], 100 if k in ('cpu', 'mem') else None, True, content_height=30, hexpand=True); v.append(Gtk.Label(label=t, xalign=0, css_classes=['t'])); v.append(b.w); v.append(b.wyk); b.set_child(v); b.connect('clicked', lambda _b, k=k: self.do_zasobu(k)); g.append(b); self.miary[k] = b
+        return g
+    def do_zasobu(self, k): self.idz('wydajnosc'); z = next((z for z in self.zas.values() if z.rodz == k), None); z and z.wiersz and self.zl.select_row(z.wiersz)
+    def odswiez_miary(self):
+        p, s, _g = self.dane; m = s['mem']; dy, si = [sum(x[0] + x[1] for x in s[k].values()) for k in ('dyski', 'siec')]; W = {'cpu': f'{s["cpu"]:.0f}%', 'mem': f'{100 * s["zajete"] / m["MemTotal"]:.0f}%', 'dysk': tempo(dy), 'siec': tempo(si)}
+        for k, b in self.miary.items(): z = next((z for z in self.zas.values() if z.rodz == k), None); b.w.get_label() == W[k] or b.w.set_label(W[k]); z and b.wyk.ustaw(*z.h)
     def znak_sortu(self): [(s.set_visible(k == self.sort), s.set_from_icon_name('pan-down-symbolic' if self.malej else 'pan-up-symbolic')) for k, s in self.strzalki.items()]
     def sortuj(self, k): self.malej = not self.malej if k == self.sort else k != 'nazwa'; self.sort = k; self.znak_sortu(); self.uloz(True); self.model.get_n_items() and self.lista.scroll_to(0, Gtk.ListScrollFlags.NONE, None)
     def wybrany(self): w = self.wyb.get_selected_item(); return w if w and w.rodz != 'dzial' else None
@@ -155,7 +167,7 @@ class Okno(Adw.ApplicationWindow):
             if wyb is not None and wyb is not self.wyb.get_selected_item(): n = next((n for n, x in enumerate(ul) if x is wyb), Gtk.INVALID_LIST_POSITION); self.wyb.set_selected(n)
             if wart < 2 and ul: self.lista.scroll_to(0, Gtk.ListScrollFlags.NONE, None)   # nowy dzial nad pierwszym wierszem nie moze przewinac listy
         for r in list(self.zwiaz.values()): r.odswiez()
-        m = s['mem']; dy = sum(x[0] + x[1] for x in s['dyski'].values()); [self.suma[k].set_label(t) for k, t in (('cpu', f'{s["cpu"]:.0f}%'), ('mem', f'{100 * s["zajete"] / m["MemTotal"]:.0f}%'), ('dysk', tempo(dy)))]; self.l_ile.set_label(_('Procesy: {}').format(len(p)) + ' · ' + _('Wątki: {}').format(s['watki'])); self.nic.set_visible(not ul); self.przew.set_visible(bool(ul))
+        m = s['mem']; dy = sum(x[0] + x[1] for x in s['dyski'].values()); self.l_ile.set_label(_('Procesy: {}').format(len(p)) + ' · ' + _('Wątki: {}').format(s['watki'])); self.nic.set_visible(not ul); self.przew.set_visible(bool(ul))
     @staticmethod
     def opis_procesu(x):
         t = next((m[1] for a in x.linia if (m := re.match(r'--type=([\w-]+)', a))), ''); n = x.nazwa
@@ -231,7 +243,7 @@ class Okno(Adw.ApplicationWindow):
         d.connect('response', odp); d.present(self); e.grab_focus()
     # ---------------------------------------------------------------- wydajnosc
     def s_wydajnosc(self):
-        self.podz = Gtk.Box(); self.zl = Gtk.ListBox(css_classes=['zasoby']); self.zl_s = Gtk.ScrolledWindow(child=self.zl, hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True, width_request=236); self.zl.connect('row-selected', lambda _l, r: r and self.ustaw_zasob(r.z)); self.podz.append(self.zl_s); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_start=14, margin_end=20, margin_top=8, margin_bottom=20, hexpand=True)
+        self.podz = Gtk.Box(css_classes=['karta', 'ramka'], overflow=Gtk.Overflow.HIDDEN); self.zl = Gtk.ListBox(css_classes=['zasoby']); self.zl_s = Gtk.ScrolledWindow(child=self.zl, hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True, width_request=236); self.zl.connect('row-selected', lambda _l, r: r and self.ustaw_zasob(r.z)); self.podz.append(self.zl_s); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_start=20, margin_end=20, margin_top=16, margin_bottom=20, hexpand=True)
         g = Gtk.Box(spacing=12); self.zt = Gtk.Label(xalign=0, css_classes=['zas-tyt']); self.zm = Gtk.Label(xalign=1, hexpand=True, ellipsize=Pango.EllipsizeMode.END, css_classes=['dim-label']); g.append(self.zt); g.append(self.zm); g2 = Gtk.Box(); self.zo = Gtk.Label(xalign=0, hexpand=True, css_classes=['drobne'], ellipsize=Pango.EllipsizeMode.END); self.zs = Gtk.Label(css_classes=['drobne']); g2.append(self.zo); g2.append(self.zs); self.wyk = Gtk.Box(height_request=230, vexpand=True); self.b_rdz = Gtk.CheckButton(label=_('Pokaż każdy rdzeń osobno'), css_classes=['drobne']); self.b_rdz.connect('toggled', lambda _b: self.ustaw_zasob(self.zasob)); self.stat = Adw.WrapBox(child_spacing=30, line_spacing=14); self.czesci = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10); [v.append(x) for x in (g, g2, self.wyk, self.b_rdz, self.stat, self.czesci)]; self.podz.append(Gtk.ScrolledWindow(child=v, hexpand=True, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)); self.zasob = None; self.rdz = [deque(maxlen=PUNKTY) for _x in range(Z.RDZENIE)]; return self.podz
     def zasoby(self, s):
         """Dopisuje pomiar do historii i odswieza opisy; nowy dysk albo siec dostaje wlasna karte."""
@@ -298,7 +310,7 @@ class Okno(Adw.ApplicationWindow):
         for f, sc in pliki.items():
             try: k = odczyt(sc[-1]); baza = odczyt(sc[0])
             except GLib.Error: continue
-            if f in ('mistos-ai.desktop', 'mistos-powitanie.desktop') and False: continue
+            if f in ('xapp-sn-watcher.desktop', 'at-spi-dbus-bus.desktop', 'geoclue-demo-agent.desktop', 'im-launch.desktop', 'mistos-powitanie.desktop'): continue   # czesci systemu, bez ktorych cos przestaje dzialac (np. ikony obok zegara)
             if daj(baza, 'NoDisplay') == 'true' or len(sc) == 1 and daj(k, 'Hidden') == 'true' and not sc[0].startswith(kat): continue
             tylko = [x for x in daj(baza, 'OnlyShowIn').split(';') if x]; nie = daj(baza, 'NotShowIn').split(';')
             if tylko and not {'GNOME', 'ubuntu', 'Unity'} & set(tylko) or {'GNOME', 'ubuntu'} & set(nie): continue
@@ -312,16 +324,37 @@ class Okno(Adw.ApplicationWindow):
                 except GLib.Error as e: self.dymki.add_toast(Adw.Toast(title=e.message))
             r.connect('notify::active', zmien); self.st_gr.add(r); self.st_w.append(r)
         if not w: r = Adw.ActionRow(title=_('Żaden program nie włącza się sam po zalogowaniu.')); self.st_gr.add(r); self.st_w.append(r)
+    # ---------------------------------------------------------------- uslugi systemu
+    def s_uslugi(self):
+        self.us_szu = Gtk.SearchEntry(placeholder_text=_('Szukaj usługi'), margin_start=22, margin_end=22, margin_bottom=10, margin_top=4); self.us_l = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'], margin_start=22, margin_end=22, margin_bottom=22, valign=Gtk.Align.START); self.us_l.set_filter_func(lambda r: self.us_szu.get_text().casefold() in r.szukane); self.us_szu.connect('search-changed', lambda _e: self.us_l.invalidate_filter()); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); v.append(self.us_szu); v.append(Gtk.ScrolledWindow(child=self.us_l, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)); return v
+    def lista_uslug(self):
+        def praca(): o = subprocess.run(['systemctl', 'list-units', '--type=service', '--all', '--plain', '--no-legend', '--no-pager'], capture_output=True, text=True, env={**os.environ, 'LC_ALL': 'C.UTF-8'}).stdout; na_okno(self.mam_uslugi, [l.split(None, 4) for l in o.splitlines() if len(l.split(None, 4)) == 5])
+        threading.Thread(target=praca, daemon=True).start()
+    def mam_uslugi(self, l):
+        self.us_l.remove_all(); kol = {'failed': 0, 'active': 1}
+        for n, zal, akt, _pod, op in sorted((x for x in l if x[1] == 'loaded'), key=lambda x: (kol.get(x[2], 2), x[4].casefold())):
+            n = n.removesuffix('.service'); r = Adw.ActionRow(title=GLib.markup_escape_text(op), subtitle=GLib.markup_escape_text(n)); r.szukane = (op + n).casefold(); r.add_prefix(Gtk.Box(valign=Gtk.Align.CENTER, css_classes=['stan-us'] + ([] if akt == 'active' else ['blad'] if akt == 'failed' else ['stoi']))); r.add_suffix(Gtk.Label(label={'active': _('Działa'), 'failed': _('Błąd')}.get(akt, _('Zatrzymana')), css_classes=['drobne']))
+            m = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); p = Gtk.Popover(child=m, css_classes=['menu'])
+            for t, c in ((_('Uruchom'), 'start'),) if akt != 'active' else ((_('Uruchom ponownie'), 'restart'), (_('Zatrzymaj'), 'stop')):
+                b = Gtk.Button(css_classes=['flat'], child=Gtk.Label(label=t, xalign=0)); b.connect('clicked', lambda _b, c=c, n=n, p=p: (p.popdown(), self.usluga(c, n))); m.append(b)
+            r.add_suffix(Gtk.MenuButton(icon_name='view-more-symbolic', popover=p, valign=Gtk.Align.CENTER, css_classes=['flat'])); self.us_l.append(r)
+        self.podpis(_('Działa: {} z {}').format(sum(x[2] == 'active' for x in l), len(l))) if self.obecna == 'uslugi' else None
+    def usluga(self, co, n):
+        def po(p, r):
+            try: ok = p.wait_check_finish(r)
+            except GLib.Error: ok = False
+            self.dymek(_('Gotowe') if ok else _('Nie zmieniono')); self.lista_uslug()
+        Gio.Subprocess.new(['systemctl', co, n + '.service'], Gio.SubprocessFlags.STDERR_SILENCE).wait_check_async(None, po)
     def klawisz(self, _c, kod, _s, st):
         z = Gdk.keyval_name(kod) or ''
         if z == 'Delete' and self.wybrany() and self.stos.get_visible_child_name() == 'procesy': self.zakoncz(self.wybrany()); return True
         if st & Gdk.ModifierType.CONTROL_MASK and z == 'f': self.b_szu.set_active(True); return True
-        if st & Gdk.ModifierType.CONTROL_MASK and z in ('1', '2', '3'): self.zak[('procesy', 'wydajnosc', 'start')[int(z) - 1]].set_active(True); return True
+        if st & Gdk.ModifierType.CONTROL_MASK and z in ('1', '2', '3', '4'): self.idz(('procesy', 'wydajnosc', 'start', 'uslugi')[int(z) - 1]); return True
         return False
 
 def main():
     a = Adw.Application(application_id='pl.mistos.zadania', flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
     def start(a, cl):
-        o = a.get_active_window() or Okno(a); x = cl.get_arguments()[1:]; x and x[0] in o.zak and o.zak[x[0]].set_active(True); o.present(); return 0
+        o = a.get_active_window() or Okno(a); x = cl.get_arguments()[1:]; x and x[0] in o.pozycje and o.idz(x[0]); o.present(); return 0
     a.connect('startup', lambda a: styl.zaloz(a, CSS)); a.connect('command-line', start); return a.run(sys.argv)
 if __name__ == '__main__': sys.exit(main())

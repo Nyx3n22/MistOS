@@ -12,7 +12,7 @@ from wspolne import blad, kafelek, na_okno
 STYL = '''
 .plik .duza-nazwa { font-size: 20px; font-weight: 700; letter-spacing: -.3px; } .plik .pod { color: alpha(currentColor, .62); font-size: 13.5px; }
 .plik button.olowek { min-width: 30px; min-height: 30px; padding: 0; background: var(--accent-bg-color); color: var(--accent-fg-color); } .plik menubutton.olowek > button { min-width: 30px; min-height: 30px; padding: 0; border-radius: 99px; background: var(--popover-bg-color); color: var(--window-fg-color); box-shadow: 0 1px 4px rgba(0,0,0,.35); }
-.plik row.property .title { font-size: 12.5px; } .plik .boxed-list > row { min-height: 48px; }
+.plik row.property .title { font-size: 13px; } .plik .boxed-list > row { min-height: 48px; }
 '''
 def cicho(p, **k): return subprocess.Popen(p, start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **k)
 def pod_haslem(*p): return cicho(['sh', '-c', 'pkexec /usr/lib/mistos/jako-admin "$@"; true', 'sh', *p])   # pkexec odmawia, gdy proces, ktory go uruchomil, juz sie skonczyl; tu czeka na niego powloka

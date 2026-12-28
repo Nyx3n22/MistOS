@@ -1,4 +1,5 @@
 [Default Applications]
+x-scheme-handler/trash=mistos-kosz.desktop
 application/x-zerosize=mistos-pusty.desktop
 inode/x-empty=mistos-pusty.desktop
 application/x-ms-dos-executable=mistos-wine.desktop

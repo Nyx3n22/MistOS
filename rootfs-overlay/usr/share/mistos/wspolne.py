@@ -48,12 +48,12 @@ class Strona(Adw.NavigationPage):
     """Strona Ustawien: duzy tytul, pod nim zakladki albo lista podstron. Tresc buduje sie dopiero po otwarciu, wiec strona jest od razu."""
     def __init__(self, tytul, opis='', przycisk=None):
         super().__init__(title=tytul); self.gora = Adw.HeaderBar(show_title=False); self.zak = {}; self.pod = {}; self.s = None; self.nazwa, self.opis = tytul, opis; self.otwarta = None; self.przycisk = przycisk
-        g = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_start=14, margin_end=14, margin_bottom=8); r = Gtk.Box(spacing=12); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True)
+        g = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_start=12, margin_end=12, margin_bottom=8); r = Gtk.Box(spacing=12); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True)
         self.wroc = Gtk.Button(icon_name='go-previous-symbolic', tooltip_text=_('Wróć'), valign=Gtk.Align.CENTER, visible=False, css_classes=['flat', 'circular', 'wroc']); self.wroc.connect('clicked', lambda _x: self.na_zakladke(next(iter(self.zak)))); r.append(self.wroc)
         self.lt = Gtk.Label(label=tytul, xalign=0, wrap=True, css_classes=['strona-tytul']); self.lo = Gtk.Label(label=opis, xalign=0, wrap=True, visible=bool(opis), css_classes=['strona-opis']); v.append(self.lt); v.append(self.lo)
         r.append(v); g.append(r); przycisk and r.append(przycisk); self.rzad = Adw.WrapBox(child_spacing=6, line_spacing=6, margin_top=14, visible=False); g.append(self.rzad)
         self.stos = Gtk.Stack(vexpand=True, transition_duration=190); self.dymki = Adw.ToastOverlay(child=self.stos)
-        w = Adw.ToolbarView(content=self.dymki); w.add_top_bar(self.gora); w.add_top_bar(Adw.Clamp(child=g, maximum_size=630)); self.set_child(w)
+        w = Adw.ToolbarView(content=self.dymki); w.add_top_bar(self.gora); w.add_top_bar(Adw.Clamp(child=g, maximum_size=600)); self.set_child(w)
         k = Gtk.EventControllerKey(); k.connect('key-pressed', lambda _k, kl, _c, st: kl == Gdk.KEY_Left and bool(st & Gdk.ModifierType.ALT_MASK) and self.wroc.get_visible() and (self.wroc.emit('clicked') or True)); self.add_controller(k)
     def zakladka(self, ident, tytul, ikona=None, buduj=None):
         """Nowa zakladka; self.s wskazuje jej liste. buduj(strona) uruchamia sie przy pierwszym otwarciu."""
@@ -149,7 +149,11 @@ def lista(tytul, opcje, obecna, ustaw, ik=None):
     w = Adw.ComboRow(title=tytul, model=Gtk.StringList.new([o for _, o in opcje])); wart = [v for v, _ in opcje]
     if ik: w.add_prefix(kafelek(*ik))
     if obecna in wart: w.set_selected(wart.index(obecna))
-    w.connect('notify::selected', lambda w, _: ustaw(wart[w.get_selected()])); return w
+    ost = [obecna]
+    def zmiana(w, _p):   # tylko prawdziwy wybor: przebudowa listy (np. wlaczenie wyszukiwarki) nie moze niczego przestawic
+        v = wart[w.get_selected()] if w.get_selected() < len(wart) else ost[0]
+        if v != ost[0]: ost[0] = v; ustaw(v)
+    w.connect('notify::selected', zmiana); return w
 
 def Wybor(**k):
     """Okno wyboru plikow MistOS; te same metody co Gtk.FileDialog."""

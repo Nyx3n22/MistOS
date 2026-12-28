@@ -28,10 +28,10 @@ export class ZnaczekSteam {
             uruchom(['/usr/lib/mistos/ikona-steam']);
         }
         const poz = (nazwa, ikona, co) => { const m = new PopupMenu.PopupImageMenuItem(nazwa, ikona); m.connect('activate', co); p.menu.addMenuItem(m); return m; };
-        poz(T('Otwórz Steam', 'Open Steam'), 'system-run-symbolic', () => uruchom(['steam']));
+        poz(T('Otwórz Steam', 'Open Steam'), 'input-gaming-symbolic', () => uruchom(['steam']));
         poz(T('Biblioteka gier', 'Game library'), 'view-grid-symbolic', () => uruchom(['steam', 'steam://open/games']));
-        poz(T('Sklep Steam', 'Steam store'), 'folder-download-symbolic', () => uruchom(['steam', 'steam://store']));
-        poz(T('Pobieranie', 'Downloads'), 'emblem-downloads-symbolic', () => uruchom(['steam', 'steam://open/downloads']));
+        poz(T('Sklep Steam', 'Steam store'), 'starred-symbolic', () => uruchom(['steam', 'steam://store']));
+        poz(T('Pobieranie', 'Downloads'), 'folder-download-symbolic', () => uruchom(['steam', 'steam://open/downloads']));
         poz(T('Pełny ekran (Big Picture)', 'Full screen (Big Picture)'), 'view-fullscreen-symbolic', () => uruchom(['steam', 'steam://open/bigpicture']));
         this._zamknij = poz(T('Zamknij Steam', 'Quit Steam'), 'application-exit-symbolic', () => uruchom(['steam', '-shutdown']));
         p.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
