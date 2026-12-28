@@ -36,3 +36,8 @@ StPasswordEntry { font-family: 'Adwaita Sans'; }
 
 .login-dialog-prompt-layout .login-dialog-prompt-layout, .mist-haslo-jasne .login-dialog-prompt-layout .login-dialog-prompt-layout, .mist-haslo-ciemne .login-dialog-prompt-layout .login-dialog-prompt-layout { background-color: transparent; border: none; padding: 0; width: auto; border-radius: 0; }
 .mist-haslo-jasne .user-icon, .mist-haslo-jasne .user-widget .user-icon StIcon { color: #1d1d1f !important; } .mist-haslo-ciemne .user-icon { color: #f5f5f7 !important; }
+/* pasek u gory: na jasnym tle ciemne ikony (biale ledwo bylo widac) */
+.mist-haslo-jasne #panel.unlock-screen, .mist-haslo-jasne #panel.login-screen { background-color: transparent !important; }
+.mist-haslo-jasne #panel.unlock-screen .panel-button, .mist-haslo-jasne #panel.unlock-screen .panel-button StIcon, .mist-haslo-jasne #panel.unlock-screen .clock, .mist-haslo-jasne #panel.login-screen .panel-button, .mist-haslo-jasne #panel.login-screen .panel-button StIcon, .mist-haslo-jasne #panel.login-screen .clock { color: #1d1d1f !important; }
+.mist-haslo-jasne #panel.unlock-screen .panel-button:hover, .mist-haslo-jasne #panel.unlock-screen .panel-button:active, .mist-haslo-jasne #panel.unlock-screen .panel-button:focus { background-color: rgba(0,0,0,.08) !important; box-shadow: none !important; }
+.mist-haslo-jasne .unlock-dialog .user-icon, .mist-haslo-jasne .login-dialog .user-icon { background-color: rgba(0,0,0,.08) !important; }
