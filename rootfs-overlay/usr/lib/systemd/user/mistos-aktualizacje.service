@@ -1,5 +1,7 @@
 [Unit]
 Description=MistUpdate: powiadomienie o aktualizacjach
+# w czasie gry nie przeszkadza; wroci przy nastepnym sprawdzeniu
+ConditionPathExists=!%t/mistos-gra
 
 [Service]
 Type=simple

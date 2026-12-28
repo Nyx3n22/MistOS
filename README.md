@@ -20,24 +20,34 @@
 | **Menedżer zadań** | Procesy, wykresy i programy przy starcie (Ctrl + Shift + Esc) |
 | **Skyfold** | Folder w chmurze: OneDrive, Dropbox, Nextcloud, własny serwer albo pendrive |
 | **MistShield** | Antywirus na silniku ClamAV |
-| **Gry** | Steam, programy z Windows przez Wine, nakładka z licznikiem klatek (Super + G) |
+| **Gry** | Steam, programy z Windows przez Wine, tryb gry i nakładka z rozmową, przeglądarką i licznikiem klatek (Super + G) |
 
 <table>
 <tr><td><img src="zdjecia/menedzer.png" alt="Menedżer zadań"></td><td><img src="zdjecia/wybor.png" alt="Okno wyboru zdjęć"></td></tr>
 <tr><td><img src="zdjecia/mistcode.png" alt="MistCode"></td><td><img src="zdjecia/ustawienia.png" alt="Ustawienia"></td></tr>
 </table>
 
+## Nakładka do gier
+
+![Nakładka z rozmową nad grą](zdjecia/nakladka.png)
+
+- **Rozmowa na Discordzie:** serwer, kanał, osoby i to, kto mówi. Z nakładki wyciszysz się, zmienisz głośność każdej osoby, przejdziesz na inny kanał albo się rozłączysz.
+- **Przeglądarka i komunikator nad grą:** jeden klawisz otwiera program, ten sam klawisz wraca do gry. Okno możesz zostawić jako mały podgląd w rogu.
+- **Ktoś dzwoni:** okienko nad grą i odbieranie jednym klawiszem.
+
+Rozmowę z Discorda łączy się raz, w Ustawienia > Wydajność i gry > Rozmowy i Discord. Discord wymaga do tego własnej, darmowej aplikacji z [Developer Portal](https://discord.com/developers/applications); Ustawienia prowadzą przez to krok po kroku. Sama nakładka i programy nad grą działają bez łączenia.
+
 ## Instalacja
 
-**1. Pobierz obie części** z [zakładki Releases](https://github.com/Nyx3n22/MistOS/releases): `MistOS-0.4.2-amd64.iso.001` i `.002`. GitHub nie przyjmuje plików większych niż 2 GB, dlatego obraz jest podzielony.
+**1. Pobierz obie części** z [zakładki Releases](https://github.com/Nyx3n22/MistOS/releases): `MistOS-0.5-amd64.iso.001` i `.002`. GitHub nie przyjmuje plików większych niż 2 GB, dlatego obraz jest podzielony.
 
 **2. Połącz je w jeden plik.** Najprościej programem 7-Zip: prawy przycisk na pliku `.001`, potem 7-Zip → Wypakuj tutaj. Bez 7-Zip, w wierszu polecenia w folderze z plikami:
 
 ```bat
-copy /b MistOS-0.4.2-amd64.iso.001 + MistOS-0.4.2-amd64.iso.002 MistOS-0.4.2-amd64.iso
+copy /b MistOS-0.5-amd64.iso.001 + MistOS-0.5-amd64.iso.002 MistOS-0.5-amd64.iso
 ```
 
-Na Linuksie i Macu: `cat MistOS-0.4.2-amd64.iso.00* > MistOS-0.4.2-amd64.iso`
+Na Linuksie i Macu: `cat MistOS-0.5-amd64.iso.00* > MistOS-0.5-amd64.iso`
 
 **3. Uruchom.**
 
@@ -48,7 +58,7 @@ Na Linuksie i Macu: `cat MistOS-0.4.2-amd64.iso.00* > MistOS-0.4.2-amd64.iso`
 
 ### Masz już MistOS?
 
-Pobierz `mistos-system_0.4.2_all.deb`, otwórz go w MistOS dwoma kliknięciami i wybierz Zainstaluj. Potem uruchom komputer ponownie.
+Pobierz `mistos-system_0.5_all.deb`, otwórz go w MistOS dwoma kliknięciami i wybierz Zainstaluj. Potem uruchom komputer ponownie.
 
 ## Skróty
 
@@ -57,6 +67,10 @@ Pobierz `mistos-system_0.4.2_all.deb`, otwórz go w MistOS dwoma kliknięciami i
 | Windows | Start i wyszukiwarka |
 | Super + I | MistAI (także z zaznaczonym tekstem) |
 | Super + G | Nakładka do gier |
+| Super + B / Super + K | Przeglądarka / komunikator nad grą |
+| Super + C | Odbierz rozmowę |
+| Ctrl + Super + M | Wycisz mikrofon |
+| Ctrl + Super + K | Rozłącz się |
 | Super + X | Menu systemu |
 | Ctrl + Shift + Esc | Menedżer zadań |
 

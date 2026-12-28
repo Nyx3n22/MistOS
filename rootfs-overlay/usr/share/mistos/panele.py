@@ -3,6 +3,7 @@ import json, os, platform, re, shutil, subprocess, threading
 import gi
 gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1')
 from gi.repository import Adw, Gio, GLib, Gtk
+import klawisze
 import ustawienia as U
 from tlumaczenia import _
 from wspolne import Strona, blad, kafelek, lista, na_okno, przelacznik, suwak, w_tle
@@ -428,17 +429,60 @@ class System(Panel):
         c.connect('clicked', sprzataj); self.grupa(_('Porządki'), '', s)
 
 # ---------------------------------------------------------------- Wydajnosc i gry
+KOMUNIKATORY = ('com.discordapp.Discord', 'com.discordapp.DiscordCanary', 'dev.vencord.Vesktop', 'com.teamspeak.TeamSpeak3', 'com.teamspeak.TeamSpeak', 'info.mumble.Mumble', 'org.telegram.desktop', 'org.signal.Signal', 'com.rtosta.zapzap', 'im.riot.Riot', 'com.slack.Slack', 'us.zoom.Zoom', 'com.github.IsmaelMartinez.teams_for_linux', 'com.viber.Viber', 'com.sindresorhus.Caprine')
 class Wydajnosc(Panel):
     TYTUL, OPIS, IKONA = 'Wydajność i gry', 'Nakładka do gier, tryb lekki i pamięć', 'mistos-nakladka'
     def buduj(self):
         P = U.PULPIT; self.zakladka('gry', _('Gry'), 'input-gaming-symbolic')
-        self.grupa(_('Nakładka do gier'), _('FPS, dźwięk, nagrywanie, zrzuty i wyszukiwarka nad każdą grą.'), wiersz(_('Otwórz nakładkę'), 'Super + G', ('input-gaming-symbolic', 'fiolet'), lambda: subprocess.Popen(['mistos-nakladka'])), tak_nie(_('Licznik nad grą'), _('FPS, procesor, karta i pamięć w rogu ekranu'), P, 'nakladka-licznik', ('power-profile-performance-symbolic', 'czerwony')))
+        self.grupa(_('Nakładka do gier'), _('Rozmowy, przeglądarka, dźwięk, nagrywanie i wyszukiwarka nad każdą grą.'), wiersz(_('Otwórz nakładkę'), klawisze.napis(gs(P, 'nakladka')[0]) if gs(P, 'nakladka') else '', ('input-gaming-symbolic', 'fiolet'), lambda: subprocess.Popen(['mistos-nakladka'])),
+            self.podstrona('nadgra', _('Programy nad grą'), _('Przeglądarka i komunikator bez wychodzenia z gry'), ('web-browser-symbolic', 'niebieski'), self.nadgra), self.podstrona('rozmowy', _('Rozmowy i Discord'), _('Kto mówi, odbieranie i rozłączanie'), ('call-start-symbolic', 'zielony'), self.rozmowy), self.podstrona('skrotygra', _('Skróty w grze'), _('Klawisze, które działają nad grą'), ('input-keyboard-symbolic', 'szary'), self.skrotygra))
+        self.grupa(_('W czasie gry'), '', tak_nie(_('Tryb gry'), _('Więcej mocy i ekran, który nie gaśnie. Po grze wszystko wraca'), P, 'tryb-gry', ('power-profile-performance-symbolic', 'pomarancz')), tak_nie(_('Licznik nad grą'), _('FPS, procesor, karta i pamięć w rogu ekranu'), P, 'nakladka-licznik', ('utilities-system-monitor-symbolic', 'czerwony')))
         self.grupa(_('Osiągnięcia'), '', tak_nie(_('Pokazuj zdobyte osiągnięcia'), _('Dymek w rogu ekranu, także nad grą'), P, 'osiagniecia', ('trophy-symbolic', 'zolty')), wiersz(_('Mój profil i osiągnięcia'), _('W MistStore, na dole z lewej'), ('avatar-default-symbolic', 'zielony'), lambda: subprocess.Popen(['mistos-ustawienia', 'sklep', '@profil'])))
         self.grupa('Steam', '', tak_nie(_('Znaczek Steam obok baterii'), '', P, 'steam-znaczek', ('input-gaming-symbolic', 'niebieski')), wiersz(_('Steam na cały ekran'), _('Wyloguj się i wybierz „Tryb gier” pod kołem zębatym obok hasła'), ('view-fullscreen-symbolic', 'szary')))
         self.zakladka('lekki', _('Tryb lekki'), 'power-profile-power-saver-symbolic'); tr = (wynik('/usr/lib/mistos/wydajnosc', 'stan') + ' ').split(); d = dict(x.split('=') for x in tr if '=' in x); dziala = os.environ.get('MISTOS_LEKKO') == '1'
         def zmien(t): w_tle([['pkexec', '/usr/lib/mistos/wydajnosc-root', t]], lambda ok, _l: self.info(_('Zmiana zadziała po ponownym uruchomieniu komputera') if ok else _('Nie zmieniono')) and None)
         self.grupa(_('Tryb lekki'), _('Mniej usług w tle, bez indeksowania plików i kalendarza, prostsze efekty. Włącza się sam na komputerze z jednym rdzeniem albo z mniej niż 3 GB pamięci.'), lista(_('Tryb lekki'), [('auto', _('Sam zdecyduj')), ('tak', _('Zawsze')), ('nie', _('Nigdy'))], d.get('tryb', 'auto'), zmien, ik=('power-profile-power-saver-symbolic', 'zielony')), wiersz(_('Teraz'), _('Włączony') if dziala else _('Wyłączony'), ('emblem-ok-symbolic' if dziala else 'content-loading-symbolic', 'niebieski')))
         self.zakladka('pamiec', _('Pamięć'), 'media-flash-symbolic'); self.pamiec(); self.co(3000, self.pamiec)
+    # ------------------------------------------------ podstrony nakladki
+    def nadgra(self, _s):
+        P = U.PULPIT; web = sorted({a.get_id(): a.get_name() for a in Gio.AppInfo.get_all_for_type('x-scheme-handler/https') if a.should_show() and a.get_id()}.items(), key=lambda x: x[1].casefold()); kom = [(i + '.desktop', a.get_name()) for i in KOMUNIKATORY if (a := next((x for x in Gio.AppInfo.get_all() if x.get_id() == i + '.desktop'), None))]
+        self.grupa(_('Co otwierać'), _('Program staje nad grą. Ten sam klawisz albo kliknięcie w grę chowa go z powrotem.'), lista(_('Przeglądarka'), [('', _('Domyślna'))] + web, gs(P, 'nakladka-przegladarka'), pisz(P, 'nakladka-przegladarka'), ik=('web-browser-symbolic', 'niebieski')), lista(_('Komunikator'), [('', _('Pierwszy zainstalowany'))] + kom, gs(P, 'nakladka-komunikator'), pisz(P, 'nakladka-komunikator'), ik=('user-available-symbolic', 'fiolet')) if kom else wiersz(_('Komunikator'), _('Nie masz żadnego. Zainstaluj na przykład Discord'), ('user-available-symbolic', 'fiolet'), lambda: subprocess.Popen(['mistos-ustawienia', 'sklep'], start_new_session=True)), lista(_('Miejsce komunikatora'), [('prawa', _('Z prawej')), ('srodek', _('Na środku')), ('lewa', _('Z lewej'))], gs(P, 'nakladka-strona'), pisz(P, 'nakladka-strona'), ik=('view-dual-symbolic', 'szary')))
+    def rozmowy(self, s):
+        P = U.PULPIT; self.dc = Adw.PreferencesGroup(title='Discord'); self.dc.w = []; s.add(self.dc)
+        self.grupa(_('Rozmowa nad grą'), '', lista(_('Osoby z rozmowy'), [('wszyscy', _('Wszyscy')), ('mowiacy', _('Tylko ten, kto mówi')), ('nie', _('Nie pokazuj'))], gs(P, 'nakladka-glos'), pisz(P, 'nakladka-glos'), ik=('system-users-symbolic', 'zielony')), lista(_('Miejsce'), [('lewa-gora', _('Lewy górny róg')), ('prawa-gora', _('Prawy górny róg')), ('lewa-dol', _('Lewy dolny róg')), ('prawa-dol', _('Prawy dolny róg'))], gs(P, 'nakladka-glos-rog'), pisz(P, 'nakladka-glos-rog'), ik=('view-grid-symbolic', 'szary')))
+        self.grupa(_('Powiadomienia w grze'), _('Działa z Discordem, Telegramem, Signalem i innymi komunikatorami.'), tak_nie(_('Ktoś dzwoni'), _('Okienko z przyciskiem Odbierz'), P, 'nakladka-dzwoni', ('call-start-symbolic', 'zielony')), tak_nie(_('Wiadomości'), _('Na kilka sekund w rogu gry'), P, 'nakladka-wiadomosci', ('mail-unread-symbolic', 'niebieski')))
+        b = Gio.bus_get_sync(Gio.BusType.SESSION, None); N = 'pl.mistos.Rozmowy'
+        def wolaj(m, a=None, po=None):
+            def got(c, r):
+                try: w = c.call_finish(r).unpack()
+                except GLib.Error: w = None
+                po and po(w)
+            b.call(N, '/pl/mistos/Rozmowy', N, m, a, None, 0, 8000, None, got)
+        def pokaz(t):
+            st = json.loads(t); self.dc.stan = st; kl = (st['gotowe'], st['powod'], st.get('imie')); 
+            if kl == getattr(self.dc, 'kl', None): return
+            self.dc.kl = kl; self.discord(st, wolaj)
+        sig = b.signal_subscribe(None, N, 'Zmiana', '/pl/mistos/Rozmowy', None, 0, lambda _c, _n, _s, _i, _m, a: pokaz(a.unpack()[0])); self.dc.connect('destroy', lambda _x: b.signal_unsubscribe(sig)); wolaj('Stan', None, lambda w: pokaz(w[0] if w else '{"gotowe": false, "powod": "brak-konta"}'))
+    def discord(self, st, wolaj):
+        for w in self.dc.w: self.dc.remove(w)
+        jest = os.path.exists(os.path.join(GLib.get_user_data_dir(), 'mistos', 'rozmowy', 'discord.json')) or os.path.exists('/usr/share/mistos/discord-aplikacja'); p = st['powod']; w = self.dc.w = []; dod = lambda r: (self.dc.add(r), w.append(r), r)[2]; guz = lambda t, f, *k: (lambda b: (b.connect('clicked', lambda _b: f()), b)[1])(Gtk.Button(label=t, valign=Gtk.Align.CENTER, css_classes=list(k)))
+        OP = {'brak-discorda': _('Połączony. Uruchom Discord, żeby zobaczyć rozmowę'), 'zgoda': _('Czeka na Twoją zgodę w Discordzie'), 'czekam-na-zgode': _('Kliknij Autoryzuj w oknie Discorda'), 'odmowa': _('Discord nie dał zgody') + (f": {st['opis']}" if st.get('opis') else ''), 'zla-aplikacja': _('Discord nie zna takiego Application ID'), 'siec': _('Brak połączenia z internetem')}
+        r = dod(wiersz(_('Połączono jako {}').format(st.get('imie') or 'Discord') if st['gotowe'] else 'Discord', _('Nakładka pokazuje serwer, kanał, osoby i to, kto mówi') if st['gotowe'] else OP.get(p, _('Nie połączono')), ('emblem-ok-symbolic' if st['gotowe'] else 'call-start-symbolic', 'zielony' if st['gotowe'] else 'fiolet')))
+        if jest and not st['gotowe'] and p in ('zgoda', 'odmowa', 'siec'): r.add_suffix(guz(_('Połącz'), lambda: wolaj('Polacz', GLib.Variant('(ss)', ('', ''))), 'suggested-action'))
+        if jest: r.add_suffix(guz(_('Odłącz'), lambda: (wolaj('Odlacz'), setattr(self.dc, 'kl', None))))
+        if st['gotowe'] or jest and p not in ('brak-konta', 'zla-aplikacja'): self.dc.set_description(None); return
+        self.dc.set_description(_('Discord pokazuje rozmowy tylko programom z własnym numerem aplikacji. Zakłada się go raz i za darmo, w około dwie minuty. Dane zostają na tym komputerze.'))
+        dod(wiersz(_('1. Utwórz aplikację'), _('Na stronie Discorda kliknij New Application i nazwij ją na przykład MistOS'), ('list-add-symbolic', 'niebieski'), lambda: Gio.AppInfo.launch_default_for_uri('https://discord.com/developers/applications', None), 'web-browser-symbolic'))
+        dod(wiersz(_('2. Wejdź w OAuth2'), _('Dodaj adres przekierowania http://127.0.0.1, włącz Public Client i zapisz. Kliknij tutaj, żeby skopiować adres'), ('edit-copy-symbolic', 'niebieski'), lambda: (self.get_clipboard().set('http://127.0.0.1'), self.info(_('Skopiowano adres'))), 'edit-copy-symbolic'))
+        e = dod(Adw.EntryRow(title=_('3. Wklej Application ID'), input_purpose=Gtk.InputPurpose.DIGITS)); x = dod(Adw.PasswordEntryRow(title=_('Client Secret (tylko gdy Public Client jest wyłączony)')))
+        def polacz():
+            i = e.get_text().strip()
+            if not re.fullmatch(r'\d{15,22}', i): self.info(_('Application ID to długi numer ze strony General Information')); return
+            self.dc.kl = None; wolaj('Polacz', GLib.Variant('(ss)', (i, x.get_text())), lambda _w: self.info(_('Teraz zajrzyj do okna Discorda i kliknij Autoryzuj')))
+        k = Adw.ActionRow(title=_('4. Połącz'), subtitle=_('Discord musi być uruchomiony. Połączenie działa dla właściciela aplikacji i osób, które do niej zaprosi')); k.add_suffix(guz(_('Połącz'), polacz, 'suggested-action')); dod(k); e.connect('entry-activated', lambda _x: polacz())
+    def skrotygra(self, _s):
+        K = klawisze.Klucz; P = U.PULPIT
+        self.grupa(_('Skróty w grze'), _('Kliknij klawisz, żeby go zmienić.'), *(klawisze.wiersz_skrotu(t, o, K(P, k), kafelek(i, c)) for t, o, k, i, c in ((_('Nakładka'), '', 'nakladka', 'input-gaming-symbolic', 'fiolet'), (_('Odbierz'), _('Gdy nikt nie dzwoni, pokazuje rozmowę'), 'skrot-rozmowa', 'call-start-symbolic', 'zielony'), (_('Rozłącz'), '', 'skrot-rozlacz', 'call-stop-symbolic', 'czerwony'), (_('Wycisz mikrofon'), '', 'skrot-mikrofon', 'audio-input-microphone-symbolic', 'pomarancz'), (_('Komunikator nad grą'), '', 'skrot-komunikator', 'user-available-symbolic', 'niebieski'), (_('Przeglądarka nad grą'), '', 'skrot-przegladarka', 'web-browser-symbolic', 'morski'))))
     def pamiec(self):
         m = {l.split(':')[0]: int(l.split()[1]) * 1024 for l in open('/proc/meminfo', encoding='ascii') if len(l.split()) > 1}; F = GLib.format_size; w = []; zaj = m['MemTotal'] - m['MemAvailable']
         r = wiersz(_('Zajęta pamięć'), f"{F(zaj)} / {F(m['MemTotal'])}", ('media-flash-symbolic', 'niebieski')); r.add_suffix(Gtk.LevelBar(max_value=m['MemTotal'], value=zaj, width_request=150, valign=Gtk.Align.CENTER)); w.append(r)

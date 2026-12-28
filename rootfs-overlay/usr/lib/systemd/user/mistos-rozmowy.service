@@ -1,0 +1,9 @@
+[Unit]
+Description=Rozmowy glosowe w nakladce do gier
+PartOf=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=pl.mistos.Rozmowy
+ExecStart=/usr/lib/mistos/rozmowy
+Nice=5

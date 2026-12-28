@@ -1,4 +1,4 @@
-// Nakladka do gier (Super+G): Start i wyszukiwarka nad gra, licznik FPS i obciazenie, dzwiek kazdego programu, muzyka, zrzut, nagrywanie.
+// Nakladka do gier (Super+G): rozmowa glosowa, przegladarka i komunikator nad gra, Start i wyszukiwarka, licznik FPS i obciazenie, dzwiek kazdego programu, muzyka, zrzut, nagrywanie.
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -9,8 +9,12 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {MprisSource} from 'resource:///org/gnome/shell/ui/mpris.js';
 import {Slider} from 'resource:///org/gnome/shell/ui/slider.js';
 import {getMixerControl} from 'resource:///org/gnome/shell/ui/status/volume.js';
+import {T, PION, SR, pudlo, napis, ikona, program, krotki, czyGra, czyDiscord, domyslnaPrzegladarka, komunikator, skrot, KOMUNIKATORY} from './nakl_wspolne.js';
+import {NadGra} from './nadgra.js';
+import {Rozmowy} from './rozmowa.js';
+import {TrybGry} from './gra.js';
 
-const PL = GLib.get_language_names()[0].startsWith('pl'), T = (p, e) => PL ? p : e, PION = Clutter.Orientation.VERTICAL, SR = Clutter.ActorAlign.CENTER;
+const PL = T(true, false);
 const ruch = () => St.Settings.get().enable_animations;
 const IFACE = '<node><interface name="pl.mistos.Nakladka"><method name="Przelacz"/></interface></node>';
 const plik = p => { try { const [ok, b] = GLib.file_get_contents(p); return ok ? new TextDecoder().decode(b).trim() : ''; } catch { return ''; } };
@@ -20,25 +24,29 @@ const nazwaPliku = s => `${s} ${GLib.DateTime.new_now_local().format('%Y-%m-%d %
 // ---------------------------------------------------------------- pomiary: tylko gdy cos je pokazuje
 class Pomiary {
     constructor() {
-        this._cpu = [0, 0]; this.karta = null; this._nv = null; this._klatki = 0; this._t = 0; this.fps = 0;
+        this._cpu = [0, 0]; this.karta = null; this._nv = null; this._klatki = 0; this._t = 0; this.fps = 0; this.hist = [];
         try {
             const d = Gio.File.new_for_path('/sys/class/drm').enumerate_children('standard::name', 0, null);
             for (let i; (i = d.next_file(null));) if (/^card\d+$/.test(i.get_name()) && plik(`/sys/class/drm/${i.get_name()}/device/gpu_busy_percent`) !== '') this.karta = `/sys/class/drm/${i.get_name()}/device/gpu_busy_percent`;
         } catch { /* brak karty */ }
         this.nvidia = !this.karta && GLib.find_program_in_path('nvidia-smi');
     }
+    _termometr() {
+        this._term = null; try { const d = Gio.File.new_for_path('/sys/class/hwmon').enumerate_children('standard::name', 0, null); for (let i; (i = d.next_file(null));) { const k = `/sys/class/hwmon/${i.get_name()}`; if (['coretemp', 'k10temp', 'zenpower', 'cpu_thermal'].includes(plik(`${k}/name`)) && plik(`${k}/temp1_input`)) { this._term = `${k}/temp1_input`; break; } } } catch { /* komputer bez czujnika */ }
+        return this._term;
+    }
     // liczba nowych klatek, ktore wyslalo aktywne okno: dziala dla kazdej gry, bez dodatkow w grze
     sledz() {
-        const o = global.display.focus_window, a = o?.get_compositor_private();
+        const o = global.display.focus_window, a = o?.get_compositor_private(); if (!o && this._aktor) return;   // nakladka na chwile zabiera fokus, licznik zostaje przy grze
         if (a === this._aktor) return;
-        this.odepnij(); this._aktor = a; if (a) { this._sid = a.connect('damaged', () => this._klatki++); this._did = a.connect('destroy', () => { this._aktor = null; }); } this._klatki = 0; this._t = GLib.get_monotonic_time();
+        this.odepnij(); this.hist = []; this._aktor = a; if (a) { this._sid = a.connect('damaged', () => this._klatki++); this._did = a.connect('destroy', () => { this._aktor = null; }); } this._klatki = 0; this._t = GLib.get_monotonic_time();
     }
     odepnij() { if (this._aktor) { this._aktor.disconnect(this._sid); this._aktor.disconnect(this._did); } this._aktor = null; this.fps = 0; }
     odczyt() {
         this.sledz(); const n = GLib.get_monotonic_time(); if (n - this._t > 5e5) { this.fps = Math.round(this._klatki * 1e6 / (n - this._t)); this._klatki = 0; this._t = n; }
         const c = plik('/proc/stat').split('\n')[0].split(/\s+/).slice(1).map(Number), razem = c.slice(0, 8).reduce((a, b) => a + b, 0), wolne = c[3] + c[4], dr = razem - this._cpu[0]; this.cpu = dr > 0 ? Math.round(100 * (1 - (wolne - this._cpu[1]) / dr)) : 0; this._cpu = [razem, wolne];
         const m = Object.fromEntries(plik('/proc/meminfo').split('\n').map(l => [l.split(':')[0], parseInt(l.split(':')[1])])); this.ram = Math.round(100 * (1 - m.MemAvailable / m.MemTotal)); this.ramGB = [(m.MemTotal - m.MemAvailable) / 1048576, m.MemTotal / 1048576];
-        this.gpu = this.karta ? parseInt(plik(this.karta)) : this._nv;
+        this.gpu = this.karta ? parseInt(plik(this.karta)) : this._nv; this.temp = this._term === undefined ? this._termometr() : this._term; this.temp = this._term ? Math.round(parseInt(plik(this._term)) / 1000) : null; this.hist.push(this.fps); if (this.hist.length > 90) this.hist.shift();
         if (this.nvidia && !this._pyta) {
             this._pyta = true; const p = Gio.Subprocess.new(['nvidia-smi', '--query-gpu=utilization.gpu', '--format=csv,noheader,nounits'], Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
             p.communicate_utf8_async(null, null, (_p, r) => { this._pyta = false; try { const v = parseInt(p.communicate_utf8_finish(r)[1]); this._nv = isNaN(v) ? null : v; } catch { this._nv = null; } });
@@ -73,28 +81,27 @@ class Nagrywanie {
     }
 }
 
-const pudlo = (kl, pion = false, kw = {}) => new St.BoxLayout({style_class: kl, orientation: pion ? PION : Clutter.Orientation.HORIZONTAL, ...kw});
-const napis = (t, kl, kw = {}) => { const l = new St.Label({text: t, style_class: kl, y_align: SR, ...kw}); l.clutter_text.ellipsize = 3; return l; };
-
 export class Nakladka {
     constructor(ust, start) {
         this._ust = ust; this._start = start; this.otwarta = false; this._pom = new Pomiary(); this._nag = new Nagrywanie(() => this._stanNagrywania());
         Main.wm.addKeybinding('nakladka', ust, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW | Shell.ActionMode.POPUP, () => this.przelacz());
         this._dbus = Gio.DBusExportedObject.wrapJSObject(IFACE, {Przelacz: () => this.przelacz()}); this._dbus.export(Gio.DBus.session, '/pl/mistos/Nakladka');
         this._uid = ust.connect('changed::nakladka-licznik', () => this._licznik()); this._widziane = new Set();
-        start.przedUruchomieniem = () => this.zamknij();
+        start.przedUruchomieniem = () => this.zamknij(); this._nad = new NadGra(ust); this._rozm = new Rozmowy(ust, this._nad); this._rozm.poRozmowie = () => this.przelacz(); this._rozm.przedOknem = () => this.zamknij(); this._tryb = new TrybGry(ust); this._tryb.sluchaj(t => this._probki(t));
         this._pid = global.display.connect('notify::focus-window', () => this._podpowiedz()); this._licznik();
     }
     zniszcz() {
-        this.zamknij(true); this._mini?.destroy(); this._mini = null; if (this._mczas) GLib.source_remove(this._mczas); this._mczas = 0; if (this._rczas) GLib.source_remove(this._rczas); if (this._hczas) GLib.source_remove(this._hczas); this._pom.odepnij(); this._nagranie?.destroy();
+        this.zamknij(true); this._probki(false); this._tryb.zniszcz(); this._rozm.zniszcz(); this._nad.zniszcz(); this._mini?.destroy(); this._mini = null; if (this._mczas) GLib.source_remove(this._mczas); this._mczas = 0; if (this._rczas) GLib.source_remove(this._rczas); if (this._hczas) GLib.source_remove(this._hczas); this._pom.odepnij(); this._nagranie?.destroy();
         if (this._nag.trwa) this._nag.stop(); Main.wm.removeKeybinding('nakladka'); this._dbus.unexport(); this._ust.disconnect(this._uid); global.display.disconnect(this._pid);
     }
+    // w czasie gry klatki licza sie co sekunde, zeby po otwarciu nakladki byl gotowy wykres
+    _probki(tak) { if (this._ptik) GLib.source_remove(this._ptik); this._ptik = 0; if (tak) this._ptik = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 1, () => { if (!this._mini && !this.otwarta && global.display.focus_window === this._tryb.okno) this._pom.odczyt(); return GLib.SOURCE_CONTINUE; }); }
     // pierwsza gra na pelnym ekranie w tej sesji: krotka podpowiedz
     _podpowiedz() {
         const o = global.display.focus_window; if (!o || this._podp || this._hczas) return;
         this._hczas = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 4, () => {
-            this._hczas = 0; const w = global.display.focus_window, a = w && Shell.WindowTracker.get_default().get_window_app(w);
-            if (w?.is_fullscreen() && /(^|;)Game(;|$)|steam_app_/.test(`${a?.app_info?.get_categories?.() ?? ''};${w.get_wm_class() ?? ''}`)) { this._podp = true; Main.osdWindowManager.showAll(Gio.ThemedIcon.new('input-gaming-symbolic'), T('Super + G: nakładka do gier', 'Super + G: game overlay'), null, null); }
+            this._hczas = 0; const w = global.display.focus_window;
+            if (!this.otwarta && w?.is_fullscreen() && czyGra(w)) { this._podp = true; Main.osdWindowManager.showAll(Gio.ThemedIcon.new('input-gaming-symbolic'), T(`${skrot(this._ust, 'nakladka')}: nakładka do gier`, `${skrot(this._ust, 'nakladka')}: game overlay`), null, null); }
             return GLib.SOURCE_REMOVE;
         });
     }
@@ -116,17 +123,18 @@ export class Nakladka {
     przelacz() { if (this.otwarta) this.zamknij(); else { this.osiagniecia?.dodaj('nakladka'); this.otworz(); } }
     otworz() {
         if (this.otwarta || Main.sessionMode.isLocked || Main.sessionMode.isGreeter) return;
-        if (Main.overview.visible) Main.overview.hide(); this._start.menu.close(); this._start.szukajka.menu.close(); const w = global.display.focus_window; this._app = w ? Shell.WindowTracker.get_default().get_window_app(w) : null; this._gra = this._app?.get_name() || T('Pulpit', 'Desktop'); if (!this._mini) this._pom.odczyt();
+        const ost = global.display.focus_window, pod = this._nad.okno ? this._nad.gra : (ost && ost.window_type !== Meta.WindowType.DESKTOP && !/^(gjs|com\.rastersoft\.ding)$/i.test(`${ost.get_gtk_application_id?.() || ost.get_wm_class() || ''}`) ? ost : null) ?? this._nad.naEkranie(); this._nad.wroc(false);
+        if (Main.overview.visible) Main.overview.hide(); this._start.menu.close(); this._start.szukajka.menu.close(); const w = pod; this._app = w ? Shell.WindowTracker.get_default().get_window_app(w) : null; this._gra = this._app?.get_name() || T('Pulpit', 'Desktop'); if (!this._mini) this._pom.odczyt();
         const m = Main.layoutManager.currentMonitor ?? Main.layoutManager.primaryMonitor, a = this.aktor = new St.Widget({style_class: 'mist-nakladka', x: m.x, y: m.y, width: m.width, height: m.height, reactive: true, layout_manager: new Clutter.BinLayout(), opacity: 0});
         a.connect('button-press-event', (_a, z) => { if (global.stage.get_event_actor(z) !== a) return Clutter.EVENT_PROPAGATE; this.zamknij(); return Clutter.EVENT_STOP; }); a.connect('key-press-event', (_a, z) => { if (z.get_key_symbol() === Clutter.KEY_Escape) { this.zamknij(); return Clutter.EVENT_STOP; } return Clutter.EVENT_PROPAGATE; });
         global.compositor.disable_unredirect(); Main.layoutManager.uiGroup.add_child(a); this._grab = Main.pushModal(a, {actionMode: Shell.ActionMode.POPUP});
         if (this._grab.is_revoked?.()) { Main.popModal(this._grab); a.destroy(); global.compositor.enable_unredirect(); return; }   // gra trzyma klawiature
-        this.otwarta = true; this._pasek(a); this._lewa(a); this._prawa(a, m); this._dol(a); this._stanNagrywania(); global.stage.set_key_focus(a);
+        this.otwarta = true; this._rozm.ukryjWidzet = true; this._rozm.odswiezWidzet(); this._pasek(a); this._lewa(a); this._prawa(a, m); this._dol(a); this._srodek(a); this._stanNagrywania(); global.stage.set_key_focus(a);
         a.ease({opacity: 255, duration: ruch() ? 160 : 0, mode: Clutter.AnimationMode.EASE_OUT_QUAD}); this._odswiez(); this._czas = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => { this._odswiez(); return GLib.SOURCE_CONTINUE; });
     }
     zamknij(odRazu = false) {
         if (!this.otwarta) return; this.otwarta = false; this._start.menu.close(); this._start.szukajka.menu.close(); GLib.source_remove(this._czas); this._mikser?.forEach(([o, i]) => o.disconnect(i)); this._mikser = null; this._mpris?.disconnectObject(this); if (!this._mini) this._pom.odepnij();
-        const a = this.aktor; this.aktor = null; Main.popModal(this._grab); this._grab = null; global.compositor.enable_unredirect();
+        this._rozm.ukryjWidzet = false; this._rozm.odswiezWidzet(); const a = this.aktor; this.aktor = null; Main.popModal(this._grab); this._grab = null; global.compositor.enable_unredirect();
         if (odRazu || !ruch()) a.destroy(); else a.ease({opacity: 0, duration: 130, mode: Clutter.AnimationMode.EASE_OUT_QUAD, onStopped: () => a.destroy()});
     }
     _panel(a, kl, wx, wy) { const p = pudlo(`mist-nakl-panel ${kl}`, true, {x_align: wx, y_align: wy, x_expand: true, y_expand: true, reactive: true}); a.add_child(p); return p; }
@@ -141,18 +149,24 @@ export class Nakladka {
         s.connect('clicked', () => { this._start.przelacz(start); Main.uiGroup.set_child_above_sibling(this._start.menu.actor, null); }); start._szukaj = sz; sz.connect('clicked', () => { this._start.szukajka.przelacz(start); Main.uiGroup.set_child_above_sibling(this._start.szukajka.menu.actor, null); });
         p.add_child(new St.Widget({style_class: 'mist-nakl-kreska', y_align: SR})); const g = this._g = {}, mk = getMixerControl(), pow = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'});
         g.zrzut = this._guzik('camera-photo-symbolic', T('Zrzut', 'Screenshot'), () => this._zrzut(), {tekst: true}); g.nagraj = this._guzik('media-record-symbolic', T('Nagraj', 'Record'), () => { if (this._nag.trwa) this._nag.stop(); else { this.zamknij(); this._nag.start(this._gra); this.osiagniecia?.dodaj('nagrania'); } }, {tekst: true, stan: () => this._nag.trwa});
-        g.mik = this._guzik('microphone-sensitivity-high-symbolic', T('Mikrofon', 'Microphone'), () => { const x = mk.get_default_source(); if (x) x.change_is_muted(!x.is_muted); }, {tekst: true, stan: () => mk.get_default_source()?.is_muted ?? false}); g.cisza = this._guzik('notifications-disabled-symbolic', T('Cisza', 'Quiet'), () => pow.set_boolean('show-banners', !pow.get_boolean('show-banners')), {tekst: true, stan: () => !pow.get_boolean('show-banners')});
+        g.mik = this._guzik('microphone-sensitivity-high-symbolic', T('Mikrofon', 'Microphone'), () => this._rozm.mikrofon(false), {tekst: true, stan: () => this._rozm.cicho}); g.cisza = this._guzik('notifications-disabled-symbolic', T('Cisza', 'Quiet'), () => pow.set_boolean('show-banners', !pow.get_boolean('show-banners')), {tekst: true, stan: () => !pow.get_boolean('show-banners')});
         g.licz = this._guzik('power-profile-performance-symbolic', T('Licznik', 'Counter'), () => this._ust.set_boolean('nakladka-licznik', !this._ust.get_boolean('nakladka-licznik')), {tekst: true, stan: () => this._ust.get_boolean('nakladka-licznik')}); for (const b of [g.zrzut, g.nagraj, g.mik, g.cisza, g.licz]) p.add_child(b);
         p.add_child(new St.Widget({style_class: 'mist-nakl-kreska', y_align: SR})); this._zegar = napis('', 'mist-nakl-zegar'); p.add_child(this._zegar); p.add_child(this._guzik('window-close-symbolic', T('Zamknij', 'Close'), () => this.zamknij()));
     }
     _lewa(a) {
-        const p = this._panel(a, 'mist-nakl-lewa', Clutter.ActorAlign.START, SR); p.add_child(napis(T('Wydajność', 'Performance'), 'mist-nakl-tytul')); p.add_child(napis(this._gra, 'mist-nakl-cichy')); const cz = this.osiagniecia?.opis(this._app); if (cz) p.add_child(napis(cz, 'mist-nakl-cichy')); this._fps = napis('0', 'mist-nakl-fps'); const f = pudlo(''); f.add_child(this._fps); f.add_child(napis(T('klatek na sekundę', 'frames per second'), 'mist-nakl-cichy')); p.add_child(f); this._paski = {};
+        const p = this._panel(a, 'mist-nakl-lewa', Clutter.ActorAlign.START, SR); p.add_child(napis(T('Wydajność', 'Performance'), 'mist-nakl-tytul')); p.add_child(napis(this._gra, 'mist-nakl-cichy')); const cz = this.osiagniecia?.opis(this._app); if (cz) p.add_child(napis(cz, 'mist-nakl-cichy')); this._fps = napis('0', 'mist-nakl-fps'); const f = pudlo(''); f.add_child(this._fps); f.add_child(napis(T('klatek na sekundę', 'frames per second'), 'mist-nakl-cichy')); p.add_child(f); this._wyk = new St.DrawingArea({style_class: 'mist-nakl-wykres', height: 46}); this._wyk.connect('repaint', w => this._rysujFps(w)); p.add_child(this._wyk); this._paski = {};
         for (const [k, n] of [['cpu', T('Procesor', 'Processor')], ['gpu', T('Karta graficzna', 'Graphics card')], ['ram', T('Pamięć', 'Memory')]]) {
             if (k === 'gpu' && !this._pom.karta && !this._pom.nvidia) continue;
             const w = pudlo('mist-nakl-miara', true), h = pudlo(''), l = napis('', 'mist-nakl-liczba'); h.add_child(napis(n, '', {x_expand: true})); h.add_child(l); const tor = new St.Widget({style_class: 'mist-nakl-tor', layout_manager: new Clutter.FixedLayout()}), pas = new St.Widget({style_class: 'mist-nakl-wypelnienie', height: 6, width: 0}); tor.add_child(pas); w.add_child(h); w.add_child(tor); p.add_child(w); this._paski[k] = [l, pas];
         }
         this._profile(p);
     }
+    _rysujFps(w) {
+        const c = w.get_context(), [sz, wy] = w.get_surface_size(), h = this._pom.hist, m = Math.max(60, ...h) * 1.1, k = sz / 89, y = v => wy - 2 - (wy - 6) * v / m; c.setSourceRGBA(1, 1, 1, .12); c.setLineWidth(1); for (const v of [30, 60, 120, 144]) if (v < m) { c.moveTo(0, Math.round(y(v)) + .5); c.lineTo(sz, Math.round(y(v)) + .5); } c.stroke();
+        if (h.length > 1) { h.forEach((v, i) => { const x = sz - (h.length - 1 - i) * k; if (i) c.lineTo(x, y(v)); else c.moveTo(x, y(v)); }); c.setSourceRGBA(1, 1, 1, .95); c.setLineWidth(1.8); c.strokePreserve(); c.lineTo(sz, wy); c.lineTo(sz - (h.length - 1) * k, wy); c.closePath(); c.setSourceRGBA(1, 1, 1, .10); c.fill(); } c.$dispose();
+    }
+    // srodek: rozmowa glosowa
+    _srodek(a) { const k = this._rozm.karta(() => this.zamknij()); k.x_align = SR; k.y_align = Clutter.ActorAlign.END; k.x_expand = k.y_expand = true; a.add_child(k); }
     // tryb zasilania: oszczedny, zwykly, wydajny (power-profiles-daemon)
     _profile(p) {
         Gio.DBusProxy.new_for_bus(Gio.BusType.SYSTEM, Gio.DBusProxyFlags.DO_NOT_AUTO_START_AT_CONSTRUCTION, null, 'org.freedesktop.UPower.PowerProfiles', '/org/freedesktop/UPower/PowerProfiles', 'org.freedesktop.UPower.PowerProfiles', null, (_o, r) => {
@@ -186,16 +200,18 @@ export class Nakladka {
     }
     // dol: programy przydatne przy graniu
     _dol(a) {
-        const p = pudlo('mist-nakl-panel mist-nakl-dol', false, {x_align: SR, y_align: Clutter.ActorAlign.END, x_expand: true, y_expand: true, reactive: true}); a.add_child(p); const sys = Shell.AppSystem.get_default();
-        for (const [i, n] of [['steam.desktop', 'Steam'], ['com.discordapp.Discord.desktop', 'Discord'], ['com.spotify.Client.desktop', 'Spotify'], ['org.vinegarhq.Sober.desktop', 'Roblox'], ['mistos-web.desktop', 'MistWeb'], ['mistos-ai.desktop', 'MistAI'], ['org.gnome.Nautilus.desktop', T('Pliki', 'Files')]]) {
-            const app = sys.lookup_app(i); if (!app) continue;
-            const b = new St.Button({style_class: 'mist-nakl-guzik', can_focus: true, accessible_name: n}), v = pudlo('', true); v.add_child(app.create_icon_texture(36)); v.add_child(napis(n, 'mist-nakl-podpis', {x_align: SR})); b.set_child(v); b.connect('clicked', () => { this.zamknij(); app.get_n_windows() ? app.activate() : app.open_new_window(-1); }); p.add_child(b);
+        const p = pudlo('mist-nakl-panel mist-nakl-dol', false, {x_align: SR, y_align: Clutter.ActorAlign.END, x_expand: true, y_expand: true, reactive: true}); a.add_child(p);
+        const web = domyslnaPrzegladarka(this._ust), kom = this._rozm.program(), wid = new Set(), lista = [[web, 'srodek', T('Przeglądarka', 'Browser'), 'skrot-przegladarka'], [kom, null, kom?.get_name(), 'skrot-komunikator']];
+        for (const i of KOMUNIKATORY) { const x = program(i); if (x && lista.length < 4) lista.push([x, null, x.get_name()]); } for (const [i, n] of [['steam', 'Steam'], ['com.spotify.Client', 'Spotify'], ['org.vinegarhq.Sober', 'Roblox'], ['mistos-ai', 'MistAI'], ['org.gnome.Nautilus', T('Pliki', 'Files')], ['mistos-zadania', T('Zadania', 'Tasks')]]) lista.push([program(i), 'srodek', n]);
+        for (const [app, str, n, sk] of lista) {
+            if (!app || wid.has(app.id)) continue; wid.add(app.id);
+            const b = new St.Button({style_class: 'mist-nakl-guzik', can_focus: true, accessible_name: n}), v = pudlo('', true), ic = app.create_icon_texture(36); ic.x_align = SR; v.add_child(ic); v.add_child(napis(n, 'mist-nakl-podpis', {x_align: SR})); if (sk) v.add_child(napis(skrot(this._ust, sk), 'mist-nakl-skrot', {x_align: SR})); b.set_child(v); b.connect('clicked', () => { this.zamknij(); this._nad.przelacz(app, str); }); p.add_child(b);
         }
     }
     _odswiez() {
-        if (!this.otwarta) return; const p = this._mini ? this._pom : this._pom.odczyt(); this._fps.text = `${p.fps}`; const TOR = 268, w = {cpu: [p.cpu, `${p.cpu}%`], gpu: [p.gpu, `${p.gpu ?? '–'}%`], ram: [p.ram, `${p.ramGB[0].toFixed(1)} / ${p.ramGB[1].toFixed(1)} GB`]};
+        if (!this.otwarta) return; const p = this._mini ? this._pom : this._pom.odczyt(); this._fps.text = `${p.fps}`; const TOR = 268, w = {cpu: [p.cpu, `${p.temp ? `${p.temp}°C · ` : ''}${p.cpu}%`], gpu: [p.gpu, `${p.gpu ?? '–'}%`], ram: [p.ram, `${p.ramGB[0].toFixed(1)} / ${p.ramGB[1].toFixed(1)} GB`]};
         for (const [k, [l, pas]] of Object.entries(this._paski)) { l.text = w[k][1].replaceAll('.', PL ? ',' : '.'); pas.ease({width: Math.round(TOR * Math.min(100, w[k][0] || 0) / 100), duration: ruch() ? 260 : 0, mode: Clutter.AnimationMode.EASE_OUT_QUAD}); }
-        this._zegar.text = GLib.DateTime.new_now_local().format('%H:%M'); Object.values(this._g).forEach(b => b.maluj());
+        this._wyk?.queue_repaint(); this._zegar.text = GLib.DateTime.new_now_local().format('%H:%M'); Object.values(this._g).forEach(b => b.maluj());
     }
     _zrzut() {
         const kat = GLib.build_filenamev([GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) ?? GLib.get_home_dir(), T('Zrzuty z gier', 'Game screenshots')]); GLib.mkdir_with_parents(kat, 0o755); const p = GLib.build_filenamev([kat, `${nazwaPliku(this._gra)}.png`]); this.zamknij(true);

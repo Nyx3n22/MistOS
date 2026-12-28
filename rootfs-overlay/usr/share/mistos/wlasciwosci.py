@@ -5,6 +5,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 import kod_jezyki as J
 import plik_dane as D
 import podpisy
+import klawisze
 import styl
 import wersje
 import plik_zmiany as Z
@@ -16,7 +17,7 @@ from wlasc_program import ProgramWiecej
 from wlasc_dysk import DyskIWiele
 
 POLOZENIE = _('Położenie') if EN is None else 'Location'
-SKROTY = 'org.gnome.settings-daemon.plugins.media-keys'; SK_KAT = '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/'
+from klawisze import SK_KAT, SKROTY
 IKONY = ('folder', 'folder-documents', 'folder-pictures', 'folder-music', 'folder-videos', 'folder-download', 'text-x-generic', 'text-html', 'text-x-python', 'text-x-script', 'image-x-generic', 'audio-x-generic', 'video-x-generic', 'package-x-generic', 'x-office-document', 'x-office-spreadsheet', 'x-office-presentation', 'application-x-executable', 'web-browser', 'applications-games', 'preferences-system', 'utilities-terminal', 'mistos-kod', 'mistos-foto', 'mistos-web', 'mistos-sklep', 'mistos-ai', 'mistos-skyfold', 'starred', 'user-home')
 class Skrot:
     """Klawisz skrotu systemu, ktory otwiera ten plik albo program."""
@@ -29,18 +30,7 @@ class Skrot:
         if b: self.g.set_string('name', self.nazwa); self.g.set_string('command', self.polecenie); self.g.set_string('binding', b); l.append(self.s)
         else: [self.g.reset(k) for k in ('name', 'command', 'binding')]
         self.l.set_strv('custom-keybindings', l)
-    def zajety(self, b):
-        """Kto juz uzywa takiego skrotu."""
-        for s in self.l.get_strv('custom-keybindings'):
-            if s != self.s and (g := Gio.Settings.new_with_path(SKROTY + '.custom-keybinding', s)).get_string('binding') == b: return g.get_string('name')
-        for sch in ('org.gnome.desktop.wm.keybindings', 'org.gnome.shell.keybindings', 'org.gnome.mutter.keybindings', 'pl.mistos.pulpit', SKROTY):
-            z = Gio.SettingsSchemaSource.get_default().lookup(sch, True)
-            if not z: continue
-            g = Gio.Settings.new(sch)
-            for k in z.list_keys():
-                w = g.get_value(k)
-                if w.get_type_string() == 'as' and b in w.unpack(): return z.get_key(k).get_summary() or k
-        return ''
+    def zajety(self, b): return klawisze.kto_ma(b, self.s)
 
 class Wlasciwosci(PlikWiecej, ProgramWiecej, DyskIWiele, Adw.ApplicationWindow):
     """cel: sciezka, 'app:ID.desktop', 'dysk:SCIEZKA' albo lista sciezek."""
@@ -135,17 +125,7 @@ class Wlasciwosci(PlikWiecej, ProgramWiecej, DyskIWiele, Adw.ApplicationWindow):
     def wiersz_skrotu(self, g, sk):
         r = self.w(g, _('Klawisz skrótu'), sk.napis(sk.jest()) or _('Brak'), wybor=False)
         def pokaz(): j = sk.jest(); r.set_subtitle(GLib.markup_escape_text(sk.napis(j)) if j else _('Brak')); us.set_visible(bool(j)); b.set_label(_('Zmień') if j else _('Ustaw'))
-        def lap():
-            d = Adw.AlertDialog(heading=_('Naciśnij klawisze'), body=_('Na przykład Ctrl + Alt + 1. Esc anuluje.')); l = Gtk.Label(label='…', css_classes=['title-1']); d.set_extra_child(l); d.add_response('nie', _('Anuluj')); d.add_response('tak', _('Zapisz')); d.set_response_enabled('tak', False); d.set_response_appearance('tak', Adw.ResponseAppearance.SUGGESTED); wyb = ['']; k = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
-            def klawisz(_k, kv, _kod, m):
-                m &= Gtk.accelerator_get_default_mod_mask()
-                if kv == Gdk.KEY_Escape and not m: d.close(); return True
-                if not Gtk.accelerator_valid(kv, m): l.set_label(Gtk.accelerator_get_label(0, m) + '…' if m else '…'); return True
-                if not m & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK) and not Gdk.KEY_F1 <= kv <= Gdk.KEY_F12: d.set_body(_('Dodaj Ctrl, Alt albo Windows, żeby nie przeszkadzać w pisaniu.')); return True
-                wyb[0] = Gtk.accelerator_name(Gdk.keyval_to_lower(kv), m); z = sk.zajety(wyb[0]); l.set_label(sk.napis(wyb[0])); d.set_body(_('Ten skrót ma już: {}').format(z) if z else _('Ten skrót jest wolny.')); d.set_response_enabled('tak', not z); return True
-            k.connect('key-pressed', klawisz); d.add_controller(k)
-            if (pow := self.get_surface()) and hasattr(pow, 'inhibit_system_shortcuts'): pow.inhibit_system_shortcuts(None); d.connect('closed', lambda _d: pow.restore_system_shortcuts())
-            d.connect('response', lambda _d, o: o == 'tak' and wyb[0] and (sk.ustaw(wyb[0]), pokaz())); d.present(self)
+        def lap(): klawisze.zlap(self, sk, pokaz)
         b = self.guzik('', lap); us = self.guzik(_('Usuń skrót'), lambda: (sk.ustaw(''), pokaz()), 'edit-clear-symbolic'); [x.set_valign(Gtk.Align.CENTER) or r.add_suffix(x) for x in (us, b)]; pokaz()
     def pokaz_w_plikach(self, p): Gtk.FileLauncher(file=Gio.File.new_for_path(p)).open_containing_folder(self, None, None)
     def wykonywalny(self, a): m = os.stat(self.p).st_mode; os.chmod(self.p, m | 0o111 if a else m & ~0o111)

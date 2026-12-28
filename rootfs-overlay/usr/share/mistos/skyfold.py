@@ -13,6 +13,11 @@ USLUGA = 'mistos-skyfold.service'; ZRODLO = os.environ.get('MISTOS_RCLONE', 'htt
 # nazwa, opis, ikona, kolor, czy przez logowanie w przegladarce
 CHMURY = {'onedrive': ('OneDrive', _('Logowanie kontem Microsoft'), 'weather-overcast-symbolic', 'niebieski', True), 'dropbox': ('Dropbox', _('Logowanie w przeglądarce'), 'package-x-generic-symbolic', 'niebieski', True), 'nextcloud': ('Nextcloud', _('Adres serwera, nazwa i hasło'), 'weather-few-clouds-symbolic', 'morski', False), 'webdav': (_('Serwer WebDAV'), _('Własny serwer albo dysk NAS'), 'network-server-symbolic', 'zielony', False),
           'sftp': (_('Serwer SFTP'), _('Własny komputer albo serwer z SSH'), 'utilities-terminal-symbolic', 'szary', False), 'folder': (_('Pendrive albo dysk sieciowy'), _('Dowolny folder, bez internetu'), 'drive-harddisk-usb-symbolic', 'pomarancz', False), 'google': ('Google Drive', _('Dla zaawansowanych: potrzebny własny klucz Google'), 'folder-remote-symbolic', 'czerwony', True)}
+def trwa_gra():
+    """Znak od pulpitu, ze na calym ekranie dziala gra. Stary znak (ponad 12 h) nie liczy sie."""
+    try: return time.time() - os.stat(os.path.join(GLib.get_user_runtime_dir(), 'mistos-gra')).st_mtime < 43200
+    except OSError: return False
+
 class Klopot(Exception): pass
 
 def konf():
@@ -178,7 +183,11 @@ class Demon:
     def za(self, s):
         """Kolejne zmiany w krotkim czasie to jedna synchronizacja."""
         if self.opoznienie: GLib.source_remove(self.opoznienie)
-        def start(): self.opoznienie = 0; self.start(); return False
+        def start():
+            self.opoznienie = 0
+            if trwa_gra(): self.za(120)   # gra ma pierwszenstwo: synchronizacja czeka na jej koniec
+            else: self.start()
+            return False
         self.opoznienie = GLib.timeout_add(int(s * 1000) + 10, start)
     def zapisz(self, st, **w):
         k = konf(); d = {'stan': st, 'kiedy': self.ost, 'pid': os.getpid(), 'chmura': CHMURY.get(k.get('rodzaj'), ('',))[0], **w}; t = json.dumps(d, ensure_ascii=False)

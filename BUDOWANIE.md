@@ -16,7 +16,7 @@ Wynik: `MistOS-WERSJA-amd64.iso`. Wersję ustawia zmienna `VERSION` w `build.sh`
 Wygląd i programy MistOS są jednym pakietem `mistos-system`, który da się zainstalować na działającym systemie:
 
 ```bash
-./pakiet.sh 0.4.2 wynik "$(cat pakiet/nowosci-0.4.2)"
+./pakiet.sh 0.5 wynik "$(cat pakiet/nowosci-0.5)"
 ```
 
 Budowanie zatrzyma się, jeśli brakuje któregoś pliku z listy `pakiet/musi-byc`. Gdy istnieje klucz `klucz/aktualizacje.key` (Ed25519), powstaje też podpisany plik `.mistos` dla MistUpdate.

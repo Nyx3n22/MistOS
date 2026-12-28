@@ -27,6 +27,7 @@ usr/lib/mistos/mist-root
 usr/lib/mistos/ochrona-root
 usr/lib/mistos/plik-prawa
 usr/lib/mistos/plik-root
+usr/lib/mistos/rozmowy
 usr/lib/mistos/skladniki
 usr/lib/mistos/straznik
 usr/lib/mistos/terminal-root
@@ -34,6 +35,8 @@ usr/lib/mistos/wybor-plikow
 usr/lib/mistos/wydajnosc
 usr/lib/mistos/wydajnosc-root
 usr/lib/mistos/wyglad-programow
+usr/lib/modules-load.d/mistos-gry.conf
+usr/lib/sysctl.d/99-mistos-gry.conf
 usr/lib/systemd/system/apt-daily-upgrade.service.d/mistos.conf
 usr/lib/systemd/system/clamav-freshclam-once.service.d/mistos.conf
 usr/lib/systemd/system/gdm.service.d/mistos.conf
@@ -48,6 +51,7 @@ usr/lib/systemd/user-environment-generators/70-mistos-grafika
 usr/lib/systemd/user.conf.d/mistos.conf
 usr/lib/systemd/user/mistos-aktualizacje.service
 usr/lib/systemd/user/mistos-aktualizacje.timer
+usr/lib/systemd/user/mistos-rozmowy.service
 usr/lib/systemd/user/mistos-skyfold.service
 usr/lib/systemd/user/mistos-wybor.service
 usr/lib/systemd/user/org.gnome.Shell@.service.d/mistos.conf
@@ -104,6 +108,7 @@ usr/share/backgrounds/mistos/mini/a-ocean.jpg
 usr/share/backgrounds/mistos/mini/b-wisnia.jpg
 usr/share/backgrounds/mistos/mini/c-zorza.jpg
 usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.mistos.service
+usr/share/dbus-1/services/pl.mistos.Rozmowy.service
 usr/share/glib-2.0/schemas/90_mistos.gschema.override
 usr/share/glib-2.0/schemas/pl.mistos.kod.gschema.xml
 usr/share/glib-2.0/schemas/pl.mistos.pulpit.gschema.xml
@@ -112,14 +117,18 @@ usr/share/gnome-shell/extensions/mistos-haslo@mistos.pl/fale.js
 usr/share/gnome-shell/extensions/mistos-haslo@mistos.pl/metadata.json
 usr/share/gnome-shell/extensions/mistos-haslo@mistos.pl/stylesheet.css
 usr/share/gnome-shell/extensions/mistos@mistos.pl/extension.js
+usr/share/gnome-shell/extensions/mistos@mistos.pl/gra.js
 usr/share/gnome-shell/extensions/mistos@mistos.pl/kolory.js
 usr/share/gnome-shell/extensions/mistos@mistos.pl/metadata.json
+usr/share/gnome-shell/extensions/mistos@mistos.pl/nadgra.js
+usr/share/gnome-shell/extensions/mistos@mistos.pl/nakl_wspolne.js
 usr/share/gnome-shell/extensions/mistos@mistos.pl/nakladka.js
 usr/share/gnome-shell/extensions/mistos@mistos.pl/okna.js
 usr/share/gnome-shell/extensions/mistos@mistos.pl/osiagniecia.js
 usr/share/gnome-shell/extensions/mistos@mistos.pl/pasek.js
 usr/share/gnome-shell/extensions/mistos@mistos.pl/pulpit.js
 usr/share/gnome-shell/extensions/mistos@mistos.pl/pulpity.js
+usr/share/gnome-shell/extensions/mistos@mistos.pl/rozmowa.js
 usr/share/gnome-shell/extensions/mistos@mistos.pl/skyfold.js
 usr/share/gnome-shell/extensions/mistos@mistos.pl/start.js
 usr/share/gnome-shell/extensions/mistos@mistos.pl/steam.js
@@ -484,6 +493,7 @@ usr/share/mistos/foto_obraz.py
 usr/share/mistos/ikony_flathub.py
 usr/share/mistos/indeks_ustawien.py
 usr/share/mistos/jezyki.py
+usr/share/mistos/klawisze.py
 usr/share/mistos/kod.py
 usr/share/mistos/kod_bajty.py
 usr/share/mistos/kod_jezyki.py
@@ -506,6 +516,7 @@ usr/share/mistos/plik.py
 usr/share/mistos/plik_siec.py
 usr/share/mistos/plik_zmiany.py
 usr/share/mistos/profil.py
+usr/share/mistos/rozmowy.py
 usr/share/mistos/silnik_ai.py
 usr/share/mistos/sklep.py
 usr/share/mistos/sklep_dane.py

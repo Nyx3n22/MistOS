@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=pl.mistos.Rozmowy
+Exec=/usr/lib/mistos/rozmowy
+SystemdService=mistos-rozmowy.service

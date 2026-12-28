@@ -102,6 +102,61 @@
       <default>['&lt;Super&gt;g']</default>
       <summary>Skrot nakladki do gier</summary>
     </key>
+    <key name="skrot-rozmowa" type="as">
+      <default>['&lt;Super&gt;c']</default>
+      <summary>Odbiera polaczenie albo pokazuje rozmowe</summary>
+    </key>
+    <key name="skrot-przegladarka" type="as">
+      <default>['&lt;Super&gt;b']</default>
+      <summary>Przegladarka nad gra</summary>
+    </key>
+    <key name="skrot-komunikator" type="as">
+      <default>['&lt;Super&gt;k']</default>
+      <summary>Komunikator nad gra</summary>
+    </key>
+    <key name="skrot-mikrofon" type="as">
+      <default>['&lt;Control&gt;&lt;Super&gt;m']</default>
+      <summary>Wycisza mikrofon</summary>
+    </key>
+    <key name="skrot-rozlacz" type="as">
+      <default>['&lt;Control&gt;&lt;Super&gt;k']</default>
+      <summary>Rozlacza rozmowe</summary>
+    </key>
+    <key name="nakladka-przegladarka" type="s">
+      <default>''</default>
+      <summary>Przegladarka otwierana nad gra; pusta: domyslna</summary>
+    </key>
+    <key name="nakladka-komunikator" type="s">
+      <default>''</default>
+      <summary>Komunikator otwierany nad gra; pusty: pierwszy zainstalowany</summary>
+    </key>
+    <key name="nakladka-strona" type="s">
+      <choices><choice value="lewa"/><choice value="srodek"/><choice value="prawa"/></choices>
+      <default>'prawa'</default>
+      <summary>Gdzie nad gra staje okno programu</summary>
+    </key>
+    <key name="nakladka-glos" type="s">
+      <choices><choice value="wszyscy"/><choice value="mowiacy"/><choice value="nie"/></choices>
+      <default>'wszyscy'</default>
+      <summary>Osoby z rozmowy nad gra</summary>
+    </key>
+    <key name="nakladka-glos-rog" type="s">
+      <choices><choice value="lewa-gora"/><choice value="prawa-gora"/><choice value="lewa-dol"/><choice value="prawa-dol"/></choices>
+      <default>'lewa-gora'</default>
+      <summary>Rog z osobami</summary>
+    </key>
+    <key name="nakladka-wiadomosci" type="b">
+      <default>true</default>
+      <summary>Wiadomosci z komunikatorow nad gra</summary>
+    </key>
+    <key name="nakladka-dzwoni" type="b">
+      <default>true</default>
+      <summary>Dzwoniace polaczenia nad gra</summary>
+    </key>
+    <key name="tryb-gry" type="b">
+      <default>true</default>
+      <summary>Wydajny tryb zasilania na czas gry</summary>
+    </key>
     <key name="nakladka-licznik" type="b">
       <default>false</default>
       <summary>Licznik FPS i obciazenia nad gra</summary>

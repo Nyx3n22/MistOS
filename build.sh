@@ -9,7 +9,7 @@ cd "$(dirname "$(readlink -f "$0")")"
 
 SUITE=resolute
 MIRROR=${MIRROR:-http://archive.ubuntu.com/ubuntu}
-VERSION=0.4.2
+VERSION=0.5
 HERE=$(pwd -P)
 ROOT=$HERE/work/root
 ISO=$HERE/work/iso
