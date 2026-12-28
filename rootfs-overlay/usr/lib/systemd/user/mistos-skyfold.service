@@ -1,0 +1,16 @@
+[Unit]
+Description=Skyfold: synchronizacja folderu z chmura
+ConditionPathExists=%E/mistos/skyfold/skyfold.json
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/mistos-skyfold demon
+Restart=on-failure
+RestartSec=30
+Nice=10
+IOSchedulingClass=idle
+MemoryHigh=250M
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

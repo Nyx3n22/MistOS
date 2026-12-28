@@ -1,0 +1,6 @@
+#!/bin/sh
+# Pobiera najnowsza baze wirusow. Starsze systemy maja jeszcze usluge w tle, ktora blokuje plik dziennika: na chwile ja zatrzymujemy.
+byla=0; systemctl -q is-active clamav-freshclam && { byla=1; systemctl stop clamav-freshclam; }
+freshclam --stdout; wynik=$?
+[ $byla = 0 ] || systemctl start clamav-freshclam
+exit $wynik

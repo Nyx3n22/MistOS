@@ -1,0 +1,178 @@
+# Ekran ladowania MistOS: plynace fale, cienki pasek postepu i krotkie napisy. Wszystko to gotowe obrazki, wiec dziala bez czcionek i karty 3D.
+# polski = 1 ustawia instalacja pakietu, gdy system jest po polsku
+polski = 0;
+Window.SetBackgroundTopColor(0.035, 0.035, 0.04);
+Window.SetBackgroundBottomColor(0.105, 0.105, 0.115);
+sx = Window.GetX() + Window.GetWidth() / 2;
+sy = Window.GetY() + Window.GetHeight() / 2;
+skala = Window.GetHeight() / 1000;
+if (skala < 0.8) skala = 0.8;
+if (skala > 2.6) skala = 2.6;
+fun obraz(nazwa) {
+    o = Image(nazwa);
+    if (skala > 0.97 && skala < 1.03) return o;
+    return o.Scale(Math.Int(o.GetWidth() * skala), Math.Int(o.GetHeight() * skala));
+}
+fun napis_obraz(nazwa) { if (polski) return obraz(nazwa + "-pl.png"); return obraz(nazwa + "-en.png"); }
+fun na_srodku(sprite, image, y) { sprite.SetX(Math.Int(sx - image.GetWidth() / 2)); sprite.SetY(Math.Int(y)); }
+
+KLATEK = 30;
+for (i = 0; i < KLATEK; i++) fale[i] = obraz("fala" + i + ".png");
+fala = Sprite(fale[0]);
+na_srodku(fala, fale[0], sy - 150 * skala);
+fala.SetOpacity(0);
+nazwa.image = obraz("nazwa.png");
+nazwa.sprite = Sprite(nazwa.image);
+na_srodku(nazwa.sprite, nazwa.image, sy - 8 * skala);
+nazwa.sprite.SetOpacity(0);
+
+tryb = Plymouth.GetMode();
+startuje = tryb == "boot" || tryb == "" || tryb == "system-upgrade" || tryb == "updates" || tryb == "firmware-upgrade";
+aktualizuje = tryb == "system-upgrade" || tryb == "updates" || tryb == "firmware-upgrade";
+
+# pasek postepu: tor, zaokraglone konce i srodek o zmiennej dlugosci
+tor.image = obraz("tor.png");
+tor.sprite = Sprite();
+if (startuje) tor.sprite.SetImage(tor.image);
+pas_y = sy + 84 * skala;
+na_srodku(tor.sprite, tor.image, pas_y);
+tor.sprite.SetOpacity(0);
+pas.szer = tor.image.GetWidth();
+pas.x = Math.Int(sx - pas.szer / 2);
+pas.kon = obraz("koniec-paska.png");
+pas.k = pas.kon.GetWidth();
+pas.sr = obraz("pasek.png");
+pas.lewy = Sprite(); pas.srodek = Sprite(); pas.prawy = Sprite();
+pas.lewy.SetPosition(pas.x, Math.Int(pas_y), 3);
+pas.jest = 0; pas.cel = 0.03; pas.rys = -1;
+fun rysuj_pasek(u) {
+    d = Math.Int((pas.szer - pas.k) * u);
+    if (d == pas.rys) return;
+    global.pas.rys = d;
+    pas.lewy.SetImage(pas.kon);
+    if (d > 0) {
+        pas.srodek.SetImage(pas.sr.Scale(d, pas.kon.GetHeight()));
+        pas.srodek.SetPosition(pas.x + Math.Int(pas.k / 2), Math.Int(pas_y), 3);
+    }
+    pas.prawy.SetImage(pas.kon);
+    pas.prawy.SetPosition(pas.x + d, Math.Int(pas_y), 3);
+}
+
+# napis pod paskiem
+stan.sprite = Sprite();
+stan.nazwa = "";
+stan.od = 0;
+fun ustaw_stan(n) {
+    if (stan.nazwa == n) return;
+    global.stan.nazwa = n;
+    if (n == "") { stan.sprite.SetOpacity(0); return; }
+    o = napis_obraz(n);
+    stan.sprite.SetImage(o);
+    if (startuje) y = sy + 108 * skala; else y = sy + 70 * skala;
+    na_srodku(stan.sprite, o, y);
+    global.stan.od = tick;
+}
+tick = 0;
+if (aktualizuje) poczatek = "aktualizacja";
+else if (startuje) poczatek = "start";
+else if (tryb == "reboot") poczatek = "restart";
+else poczatek = "koniec";
+
+fun refresh_callback() {
+    global.tick++;
+    # 50 wywolan na sekunde; rysowanie co trzecie wystarcza na plynny ruch, a na slabym komputerze procesor zostaje dla startu systemu
+    if (tick % 3 != 0) return;
+    fala.SetImage(fale[Math.Int(tick / 3) % KLATEK]);
+    if (tick < 60) {
+        w = tick / 45; if (w > 1) w = 1;
+        fala.SetOpacity(w); nazwa.sprite.SetOpacity(w);
+        if (startuje && !haslo.trwa) tor.sprite.SetOpacity(w);
+    }
+    if (tick == 45 && !haslo.trwa) ustaw_stan(poczatek);
+    if (tick > 45 && stan.nazwa != "") {
+        w = (tick - stan.od) / 24; if (w > 1) w = 1;
+        stan.sprite.SetOpacity(w);
+    }
+    if (startuje && !aktualizuje && !haslo.trwa) {
+        if (tick == 50 * 14) ustaw_stan("chwila");
+        if (tick == 50 * 40) ustaw_stan("dluzej");
+    }
+    if (startuje && tick > 30 && !haslo.trwa) {
+        global.pas.jest = pas.jest + (pas.cel - pas.jest) * 0.09;
+        rysuj_pasek(pas.jest);
+    }
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+# postep liczy Plymouth z czasu poprzednich startow; pasek nigdy sie nie cofa i konczy dopiero, gdy pojawia sie ekran logowania
+fun progress_callback(czas, postep) {
+    if (aktualizuje) return;
+    c = 0.04 + postep * 0.94;
+    if (c > 0.97) c = 0.97;
+    if (c > pas.cel) global.pas.cel = c;
+}
+Plymouth.SetBootProgressFunction(progress_callback);
+fun update_callback(s) {
+    p = 0; cyfry = "0123456789";
+    for (i = 0; s.CharAt(i); i++) for (j = 0; j < 10; j++) if (s.CharAt(i) == cyfry.CharAt(j)) p = p * 10 + j;
+    if (aktualizuje && p > 0 && p <= 100) global.pas.cel = p / 100;
+}
+Plymouth.SetUpdateStatusFunction(update_callback);
+
+# haslo do zaszyfrowanego dysku: pole i kropki dokladnie na srodku
+haslo.trwa = 0;
+haslo.pole = Sprite();
+haslo.obraz = obraz("pole.png");
+haslo.kropka = obraz("kropka.png");
+fun password_callback(prosba, ile) {
+    global.haslo.trwa = 1;
+    tor.sprite.SetOpacity(0); pas.lewy.SetOpacity(0); pas.srodek.SetOpacity(0); pas.prawy.SetOpacity(0);
+    ustaw_stan("haslo");
+    haslo.pole.SetImage(haslo.obraz);
+    haslo.pole.SetOpacity(1);
+    y = sy + 146 * skala;
+    na_srodku(haslo.pole, haslo.obraz, y);
+    odstep = 21 * skala; n = ile; if (n > 14) n = 14;
+    for (i = 0; i < 14; i++) {
+        if (!haslo.kropki[i]) global.haslo.kropki[i] = Sprite();
+        if (i < n) {
+            haslo.kropki[i].SetImage(haslo.kropka);
+            haslo.kropki[i].SetPosition(Math.Int(sx + (i - (n - 1) / 2) * odstep - haslo.kropka.GetWidth() / 2), Math.Int(y + haslo.obraz.GetHeight() / 2 - haslo.kropka.GetHeight() / 2), 9);
+            haslo.kropki[i].SetOpacity(1);
+        } else haslo.kropki[i].SetOpacity(0);
+    }
+}
+Plymouth.SetDisplayPasswordFunction(password_callback);
+fun normal_callback() {
+    if (!haslo.trwa) return;
+    global.haslo.trwa = 0;
+    haslo.pole.SetOpacity(0);
+    for (i = 0; i < 14; i++) if (haslo.kropki[i]) haslo.kropki[i].SetOpacity(0);
+    if (startuje) { tor.sprite.SetOpacity(1); pas.lewy.SetOpacity(1); pas.srodek.SetOpacity(1); pas.prawy.SetOpacity(1); }
+    ustaw_stan(poczatek);
+}
+Plymouth.SetDisplayNormalFunction(normal_callback);
+
+# komunikaty systemu, np. sprawdzanie dysku
+kom.sprite = Sprite();
+fun zawiera(t, s) {
+    for (i = 0; t.CharAt(i); i++) {
+        ok = 1;
+        for (j = 0; s.CharAt(j); j++) if (t.CharAt(i + j) != s.CharAt(j)) { ok = 0; break; }
+        if (ok) return 1;
+    }
+    return 0;
+}
+fun message_callback(tekst) {
+    if (tekst == "" || zawiera(tekst, "set up successfully")) { kom.sprite.SetOpacity(0); return; }
+    if (zawiera(tekst, "bad password")) { if (polski) tekst = "Złe hasło. Spróbuj jeszcze raz."; else tekst = "Wrong password. Try again."; }
+    else if (zawiera(tekst, "number of tries exceeded")) { if (polski) tekst = "Za dużo prób. Uruchom komputer ponownie."; else tekst = "Too many tries. Restart the computer."; }
+    o = Image.Text(tekst, 0.70, 0.71, 0.74, 1, "Ubuntu 13");
+    if (!o) return;
+    kom.sprite.SetImage(o);
+    na_srodku(kom.sprite, o, Window.GetY() + Window.GetHeight() - 70 * skala);
+    kom.sprite.SetOpacity(1);
+}
+fun hide_message_callback(tekst) { kom.sprite.SetOpacity(0); }
+Plymouth.SetMessageFunction(message_callback);
+Plymouth.SetHideMessageFunction(hide_message_callback);

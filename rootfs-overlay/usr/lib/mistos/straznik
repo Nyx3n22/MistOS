@@ -1,0 +1,70 @@
+#!/bin/sh
+# Dba o to, zeby po wlaczeniu komputera zawsze pojawil sie ekran logowania.
+#   straznik miejsce : przed logowaniem; gdy dysk jest prawie pelny (wtedy logowanie nie dziala), usuwa smieci systemu
+#   straznik ladowanie : przed GDM; konczy ekran ladowania, gdy logowanie jest bez hasla
+#   straznik ekran   : po starcie; przelacza na wlasciwy ekran, raz uruchamia logowanie ponownie, na koncu mowi, co zrobic
+wolne() { df -Pm / | awk 'NR==2 {print $4}'; }
+if [ "$1" = miejsce ]; then
+    [ "$(wolne)" -lt 700 ] || exit 0
+    rm -f /var/cache/apt/archives/*.deb /var/cache/apt/archives/partial/* /var/crash/* /var/cache/apt/*.bin
+    journalctl --vacuum-size=30M >/dev/null 2>&1; find /var/log -type f \( -name '*.gz' -o -name '*.[0-9]' -o -name '*.old' \) -delete
+    find /home/*/.cache/thumbnails /home/*/.cache/mistos/sklep -type f -delete 2>/dev/null
+    exit 0
+fi
+# przed GDM: przy logowaniu bez hasla ekran ladowania konczy sie od razu i zostawia obraz. Inaczej na wolnym komputerze konczyl sie
+# dopiero po otwarciu pulpitu i cofal widok na tty1, a GDM pokazywal tam drugie logowanie.
+if [ "$1" = ladowanie ]; then
+    grep -qis '^ *AutomaticLoginEnable *= *true' /etc/gdm3/custom.conf && plymouth quit --retain-splash
+    exit 0
+fi
+PL=; grep -q '^LANG=.\{0,1\}pl' /etc/default/locale /etc/locale.conf 2>/dev/null && PL=1
+# numer ekranu (tty), na ktorym dziala logowanie albo pulpit
+ekran() {
+    for s in $(loginctl list-sessions --no-legend | awk '{print $1}'); do
+        o=$(loginctl show-session "$s" -p Class -p Type -p VTNr -p Leader 2>/dev/null)
+        case $o in *Type=wayland*|*Type=x11*) ;; *) continue ;; esac
+        case $o in *Class=user*|*Class=greeter*) ;; *) continue ;; esac
+        pgrep -x gnome-shell >/dev/null && { echo "$o" | sed -n 's/^VTNr=//p'; return 0; }
+    done; return 1
+}
+# Logowanie bez hasla: gdy na wierzchu jest inny ekran niz pulpit (tak konczyl sie ekran ladowania na wolnym komputerze), wraca pulpit.
+# Przed samym problemem chroni "straznik ladowanie"; to jest drugie zabezpieczenie. Pozniejsze "Przelacz uzytkownika" dziala zwyczajnie.
+pulpit_na_wierzch() {
+    grep -qis '^ *AutomaticLoginEnable *= *true' /etc/gdm3/custom.conf || return 0
+    n=0; k=0
+    while [ $n -lt 60 ] && [ $k -lt 6 ]; do
+        u=
+        for s in $(loginctl list-sessions --no-legend | awk '{print $1}'); do
+            o=$(loginctl show-session "$s" -p Class -p Type -p State -p Seat 2>/dev/null)
+            case $o in *Seat=seat0*) ;; *) continue ;; esac
+            case $o in *Class=user*) case $o in *Type=wayland*|*Type=x11*) case $o in *State=active*) ;; *) u=$s ;; esac ;; esac ;; esac
+        done
+        [ -z "$u" ] || loginctl activate "$u"   # ekranu logowania nie zamyka: GDM od razu otworzylby nastepny
+        systemctl -q is-active plymouth-quit-wait && k=$((k + 1))
+        n=$((n + 1)); sleep 5
+    done
+}
+for proba in 1 2; do
+    i=0
+    while [ $i -lt 90 ]; do   # najwyzej 7,5 minuty na wolnym dysku
+        if t=$(ekran); then
+            sleep 20; t=$(ekran) || { i=$((i + 5)); continue; }
+            # tekst rozruchu zostal na wierzchu, a logowanie dziala na innym ekranie
+            a=$(cat /sys/class/tty/tty0/active); ma=$(loginctl list-sessions --no-legend | grep -cw "$a")
+            case $a in tty1|tty2) [ "$ma" != 0 ] || [ -z "$t" ] || [ "$a" = "tty$t" ] || chvt "$t" ;; esac
+            pulpit_na_wierzch
+            # zmiana jezyka systemu zmienia tez napisy na ekranie ladowania (nie dotyczy uruchamiania z pendrive'a)
+            grep -q 'boot=casper' /proc/cmdline || { sleep 120; /usr/lib/mistos/ekran-jezyk && nice -n 19 ionice -c 3 update-initramfs -u >/dev/null 2>&1 && cat /usr/share/plymouth/themes/mistos/* | sha256sum > /var/lib/mistos-ekran; }
+            exit 0
+        fi
+        systemctl -q is-active display-manager || break
+        sleep 5; i=$((i + 1))
+    done
+    [ $proba = 2 ] || systemctl restart display-manager
+done
+{
+    printf '\033[2J\033[H\n\n'
+    if [ $PL ]; then echo "  MistOS: ekran logowania nie dal sie uruchomic. Twoje pliki sa bezpieczne."; echo; echo "  Wolne miejsce na dysku: $(wolne) MB"; echo "  1. Nacisnij Ctrl+Alt+F3 i zaloguj sie nazwa i haslem."; echo "  2. Wpisz: systemctl restart gdm"; echo "  W VirtualBox wylacz akceleracje 3D w ustawieniach ekranu maszyny."
+    else echo "  MistOS: the login screen could not start. Your files are safe."; echo; echo "  Free disk space: $(wolne) MB"; echo "  1. Press Ctrl+Alt+F3 and log in with your name and password."; echo "  2. Type: systemctl restart gdm"; echo "  In VirtualBox turn off 3D acceleration in the display settings of this machine."; fi
+} > /dev/tty1 2>/dev/null
+exit 0

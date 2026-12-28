@@ -1,0 +1,11 @@
+#!/bin/sh
+# Program z oknem jako administrator (uruchamia pkexec po podaniu hasla): jako-admin EKRAN KATALOG_SESJI DISPLAY XAUTHORITY program [argumenty]
+# Wlasny katalog sesji i magistrala, zeby pliki roota nie trafily do sesji uzytkownika (potem nie dzialalyby jego ustawienia).
+[ $# -ge 5 ] || exit 2
+E=$1 S=$2 D=$3 X=$4; shift 4
+case $E in /*) ;; *) E=$S/$E ;; esac
+mkdir -p -m 700 /run/mistos-admin && chmod 700 /run/mistos-admin
+export XDG_CURRENT_DESKTOP=ubuntu:GNOME HOME=/root USER=root LOGNAME=root XDG_RUNTIME_DIR=/run/mistos-admin WAYLAND_DISPLAY="$E" LC_ALL="${LC_ALL:-}" PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+[ -z "$D" ] || export DISPLAY="$D"; [ -z "$X" ] || export XAUTHORITY="$X"
+[ -e /dev/dri/renderD128 ] || export GSK_RENDERER=cairo
+cd "$HOME" && exec dbus-run-session -- "$@"

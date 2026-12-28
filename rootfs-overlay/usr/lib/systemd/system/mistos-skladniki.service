@@ -1,0 +1,12 @@
+[Unit]
+Description=MistOS: brakujace skladniki nowej wersji
+ConditionPathExists=/var/lib/mistos-skladniki
+ConditionPathExists=!/cdrom/casper
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/mistos/skladniki
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=30min

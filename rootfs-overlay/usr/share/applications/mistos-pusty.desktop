@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=MistOS
+Exec=mistos-plik pusty %F
+Icon=text-x-generic
+NoDisplay=true
+MimeType=application/x-zerosize;inode/x-empty;

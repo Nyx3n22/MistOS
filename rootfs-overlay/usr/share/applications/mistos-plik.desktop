@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=MistStore
+Exec=mistos-ustawienia plik %f
+Icon=mistos-sklep
+NoDisplay=true
+StartupWMClass=pl.mistos.plik
+MimeType=application/vnd.debian.binary-package;application/x-deb;application/vnd.flatpak.ref;

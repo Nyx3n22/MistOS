@@ -1,0 +1,3 @@
+#!/bin/sh
+# okno wyboru plikow dla programow spoza MistOS
+exec /usr/bin/python3 /usr/share/mistos/start.py wybor_portal

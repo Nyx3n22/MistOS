@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+"""Pobiera oficjalna ikone Steam do pamieci podrecznej uzytkownika. Czeka na internet najwyzej 10 minut."""
+import sys, time
+sys.path.insert(0, '/usr/share/mistos')
+import ikony_flathub as F
+F.ikona_steam()
+for _i in range(40):
+    try:
+        if F._pobierz(F.STEAM): break
+    except (OSError, ValueError): pass
+    time.sleep(15)

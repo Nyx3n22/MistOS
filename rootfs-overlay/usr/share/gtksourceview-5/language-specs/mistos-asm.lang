@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<language id="asm" name="Assembly" version="2.0" section="Source">
+  <metadata><property name="mimetypes">text/x-asm</property><property name="globs">*.asm;*.s;*.nasm</property><property name="line-comment-start">;</property></metadata>
+  <styles><style id="comment" name="Comment" map-to="def:comment"/><style id="string" name="String" map-to="def:string"/><style id="keyword" name="Keyword" map-to="def:keyword"/><style id="type" name="Type" map-to="def:type"/><style id="number" name="Number" map-to="def:number"/></styles>
+  <default-regex-options case-sensitive="false"/>
+  <definitions><context id="asm" class="no-spell-check"><include>
+    <context id="line-comment" style-ref="comment" class="comment" end-at-line-end="true"><start>;</start></context>
+    <context id="string" style-ref="string" class="string" end-at-line-end="true"><start>'</start><end>'</end></context>
+    <context id="string2" style-ref="string" class="string" end-at-line-end="true"><start>"</start><end>"</end></context>
+    <context id="keyword" style-ref="keyword">
+      <keyword>mov</keyword>
+      <keyword>add</keyword>
+      <keyword>sub</keyword>
+      <keyword>mul</keyword>
+      <keyword>imul</keyword>
+      <keyword>div</keyword>
+      <keyword>idiv</keyword>
+      <keyword>inc</keyword>
+      <keyword>dec</keyword>
+      <keyword>push</keyword>
+      <keyword>pop</keyword>
+      <keyword>call</keyword>
+      <keyword>ret</keyword>
+      <keyword>jmp</keyword>
+      <keyword>je</keyword>
+      <keyword>jne</keyword>
+      <keyword>jz</keyword>
+      <keyword>jnz</keyword>
+      <keyword>jg</keyword>
+      <keyword>jl</keyword>
+      <keyword>jge</keyword>
+      <keyword>jle</keyword>
+      <keyword>cmp</keyword>
+      <keyword>test</keyword>
+      <keyword>and</keyword>
+      <keyword>or</keyword>
+      <keyword>xor</keyword>
+      <keyword>not</keyword>
+      <keyword>shl</keyword>
+      <keyword>shr</keyword>
+      <keyword>lea</keyword>
+      <keyword>int</keyword>
+      <keyword>nop</keyword>
+      <keyword>section</keyword>
+      <keyword>global</keyword>
+      <keyword>extern</keyword>
+      <keyword>db</keyword>
+      <keyword>dw</keyword>
+      <keyword>dd</keyword>
+      <keyword>dq</keyword>
+      <keyword>resb</keyword>
+    </context>
+    <context id="type" style-ref="type">
+      <keyword>eax</keyword>
+      <keyword>ebx</keyword>
+      <keyword>ecx</keyword>
+      <keyword>edx</keyword>
+      <keyword>esi</keyword>
+      <keyword>edi</keyword>
+      <keyword>esp</keyword>
+      <keyword>ebp</keyword>
+      <keyword>rax</keyword>
+      <keyword>rbx</keyword>
+      <keyword>rcx</keyword>
+      <keyword>rdx</keyword>
+      <keyword>rsi</keyword>
+      <keyword>rdi</keyword>
+      <keyword>rsp</keyword>
+      <keyword>rbp</keyword>
+      <keyword>al</keyword>
+      <keyword>ah</keyword>
+    </context>
+    <context id="number" style-ref="number"><match>\b(0x[0-9a-f]+|[0-9]+h?|[0-9]+\.[0-9]+|T#[0-9a-z_]+)\b</match></context>
+  </include></context></definitions>
+</language>

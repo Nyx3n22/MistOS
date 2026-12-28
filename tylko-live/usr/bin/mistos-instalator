@@ -1,0 +1,3 @@
+#!/bin/sh
+# Instalator MistOS. Stary instalator (wlasne partycje) otwiera sie z niego: "Zaawansowane", czyli mistos-calamares.
+exec /usr/bin/python3 /usr/share/mistos-live/instalator.py "$@"

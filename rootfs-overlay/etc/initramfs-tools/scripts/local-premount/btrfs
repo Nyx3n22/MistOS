@@ -1,0 +1,9 @@
+#!/bin/sh
+# MistOS: zastepuje skrypt z btrfs-progs. Oryginal zawsze laduje modul btrfs, a ten na starcie mierzy szybkosc obliczen RAID6
+# i w tym czasie czeka na zegar. W VirtualBox potrafil sie na tym zatrzymac start calego systemu, choc MistOS lezy na ext4.
+case "$1" in prereqs) echo ""; exit 0 ;; esac
+[ -x /bin/btrfs ] || exit 0
+[ "$(blkid -o value -s TYPE "$ROOT" 2>/dev/null)" = btrfs ] || exit 0
+modprobe btrfs || :
+[ "$quiet" = y ] && exec >/dev/null
+/bin/btrfs device scan

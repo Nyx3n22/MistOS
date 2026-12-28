@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Game Overlay
+Name[pl]=Nakładka do gier
+Comment=FPS, volume, recording and search over any game (Super+G)
+Comment[pl]=FPS, dźwięk, nagrywanie i wyszukiwarka nad każdą grą (Super+G)
+Exec=mistos-nakladka
+Icon=mistos-nakladka
+Terminal=false
+StartupNotify=false
+Categories=Game;Utility;
+Keywords=overlay;game bar;fps;record;screenshot;gra;gry;nakładka;licznik;nagrywanie;zrzut;

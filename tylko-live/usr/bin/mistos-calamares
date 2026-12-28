@@ -1,0 +1,5 @@
+#!/bin/sh
+# Tryb zaawansowany: Calamares z recznym dzieleniem dysku. Dziala jako root, a pulpit to Wayland: przekazujemy tylko potrzebne zmienne
+# (sudo-rs w Ubuntu 26.04 nie obsluguje "sudo -E"). QT_QUICK_BACKEND=software: dziala tez bez akceleracji 3D.
+exec sudo env QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software LANG="$LANG" \
+    XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" WAYLAND_DISPLAY="$WAYLAND_DISPLAY" calamares

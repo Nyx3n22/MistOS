@@ -1,0 +1,13 @@
+#!/bin/sh
+# Menu wyboru systemu przy starcie: krotkie nazwy w jezyku systemu. Uruchamia sie po kazdej zmianie pakietow (aktualizacja jadra tworzy menu od nowa).
+C=/boot/grub/grub.cfg
+[ -w $C ] && grep -q "'MistOS GNU/Linux\|Advanced options for MistOS\|'Windows Boot Manager (on\|'UEFI Firmware Settings'" $C || exit 0
+LANG=; [ -r /etc/default/locale ] && . /etc/default/locale
+case "$LANG" in
+    pl*) O='MistOS: opcje zaawansowane'; J='jądro'; N='tryb naprawy'; U='Ustawienia płyty głównej (UEFI)';;
+    *) O='MistOS: advanced options'; J='kernel'; N='recovery mode'; U='UEFI Firmware Settings ';;
+esac
+T=$(mktemp /boot/grub/.menu.XXXXXX) || exit 0
+sed -E "s/'(Advanced options for|Opcje zaawansowane dla|Zaawansowane opcje dla) MistOS GNU\/Linux'/'$O' --class safe/; s/'MistOS GNU\/Linux, [^' ]+ Linux ([^' ]+) \([^)']*\)'/'MistOS, $J \1, $N'/; s/'MistOS GNU\/Linux, [^' ]+ Linux ([^' ]+)'/'MistOS, $J \1'/; s/'MistOS GNU\/Linux'/'MistOS'/; s/'Windows Boot Manager \(on [^)']*\)'/'Windows'/; s/'UEFI Firmware Settings'/'$U' --class safe/" $C > "$T" &&
+    grub-script-check "$T" 2>/dev/null && chmod --reference=$C "$T" && mv -f "$T" $C
+rm -f "$T"; exit 0

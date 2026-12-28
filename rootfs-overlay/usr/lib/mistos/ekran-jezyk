@@ -1,0 +1,6 @@
+#!/bin/sh
+# Jezyk napisow na ekranie ladowania taki sam jak jezyk systemu. Kod 0: cos sie zmienilo i trzeba odswiezyc initramfs.
+M=/usr/share/plymouth/themes/mistos/mistos.script
+j=0; grep -q '^LANG=.\{0,1\}pl' /etc/default/locale /etc/locale.conf 2>/dev/null && j=1
+grep -qx "polski = $j;" $M && exit 1
+sed -i "s/^polski = [01];$/polski = $j;/" $M

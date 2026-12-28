@@ -1,0 +1,14 @@
+[Unit]
+Description=MistOS: dopasowanie do sprzetu (pamiec, tryb lekki)
+DefaultDependencies=no
+After=systemd-remount-fs.service systemd-modules-load.service
+Before=basic.target display-manager.service systemd-oomd.service
+ConditionVirtualization=!container
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/mistos/wydajnosc start
+
+[Install]
+WantedBy=basic.target

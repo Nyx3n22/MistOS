@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Windows compatibility
+Name[pl]=Zgodność z Windows
+Comment=Wine settings
+Comment[pl]=Ustawienia Wine
+Exec=winecfg
+Icon=mistos-wine
+Categories=Settings;

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Raz dziennie: powiadomienie, gdy czekaja aktualizacje (listy pakietow odswieza w tle apt).
+[ -e /cdrom/casper ] || [ -e "${XDG_CONFIG_HOME:-$HOME/.config}/mistos/bez-powiadomien-o-aktualizacjach" ] && exit 0
+d=$(sed -n 's/.*do \([0-9-]*\)$/\1/p' /etc/apt/apt.conf.d/56mistos-wstrzymane 2>/dev/null)   # wstrzymane w MistUpdate
+[ -n "$d" ] && [ "$(date +%F)" \< "$d" ] && exit 0
+ile=$(LC_ALL=C apt-get -s -o Debug::NoLocking=1 dist-upgrade 2>/dev/null | grep -c '^Inst ')
+[ "$ile" -gt 0 ] || exit 0
+case "$LANG" in
+pl*) t="Dostępne aktualizacje: $ile"; o="Zainstaluj je jednym kliknięciem w MistUpdate."; b="Otwórz" ;;
+*)   t="Updates available: $ile"; o="Install them with one click in MistUpdate."; b="Open" ;;
+esac
+[ "$(timeout 3600 notify-send -a MistUpdate -i mistos-aktualizacje -A "default=$b" "$t" "$o")" = default ] && exec mistos-ustawienia aktualizacje
+exit 0

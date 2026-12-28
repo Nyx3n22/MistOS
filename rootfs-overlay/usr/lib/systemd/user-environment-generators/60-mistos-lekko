@@ -1,0 +1,6 @@
+#!/bin/sh
+# Tryb lekki: usluga kalendarza GNOME (razem ok. 150 MB pamieci) nie uruchamia sie w tle.
+[ "$(cat /run/mistos/lekko 2>/dev/null)" = 1 ] || exit 0
+echo MISTOS_LEKKO=1
+[ -n "$XDG_RUNTIME_DIR" ] && mkdir -p "$XDG_RUNTIME_DIR/dbus-1/services" && printf '[D-BUS Service]\nName=org.gnome.Shell.CalendarServer\nExec=/bin/false\n' > "$XDG_RUNTIME_DIR/dbus-1/services/org.gnome.Shell.CalendarServer.service"
+exit 0

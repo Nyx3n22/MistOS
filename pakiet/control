@@ -1,0 +1,11 @@
+Package: mistos-system
+Version: @WERSJA@
+Architecture: all
+Maintainer: MistOS
+Section: metapackages
+Priority: optional
+Depends: llama.cpp-tools, libggml0-backend-vulkan, python3-gi, python3-gi-cairo, python3-cairo, gir1.2-gtk-4.0, gir1.2-adw-1, gnome-shell, gnome-control-center, gnome-session, flatpak, gir1.2-flatpak-1.0, gir1.2-nm-1.0, gir1.2-gnomedesktop-4.0, pulseaudio-utils, upower, pkexec, sudo-rs | sudo, gir1.2-vte-3.91, gir1.2-webkit-6.0, gir1.2-gtksource-5, python3-jedi, python3-pil, python3-cryptography, rclone, openssh-client, dconf-cli, openssl, python3-venv, ufw, libnotify-bin, xdg-utils, pciutils, clamav, clamav-freshclam, unattended-upgrades, plymouth, locales, fonts-noto-color-emoji
+Recommends: timeshift, ubuntu-drivers-common, gamescope, fonts-comfortaa, fonts-quicksand, fonts-lato, fonts-open-sans, fonts-roboto-unhinted, dmz-cursor-theme, breeze-cursor-theme
+Description: MistOS - wyglad, ustawienia i narzedzia systemu
+ Ustawienia MistOS, menu Start, MistStore, ekran powitalny, MistShield, MistUpdate, animacje pulpitu,
+ ikony, tapety i ekran startowy.

@@ -1,0 +1,36 @@
+#!/usr/bin/python3 -I
+"""Ustawienia ochrony i aktualizacji, ktore wymagaja administratora (uruchamiane przez pkexec z MistShield i MistUpdate)."""
+import datetime, os, re, subprocess, sys
+AUTO, WCZESNIEJ, WSTRZYMANE = ('/etc/apt/apt.conf.d/' + n for n in ('53mistos-auto', '55mistos-wczesniej', '56mistos-wstrzymane')); PORA = '/etc/systemd/system/apt-daily-upgrade.timer.d/mistos.conf'
+def pisz(p, t):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, 'w') as f: f.write(t)
+    return 0
+def usun(p):
+    if os.path.exists(p): os.remove(p)
+    return 0
+def main():
+    co = sys.argv[1] if len(sys.argv) in (2, 3) else ''; arg = sys.argv[2] if len(sys.argv) == 3 else ''
+    if co == 'wczesniej-wlacz': return pisz(WCZESNIEJ, '// Ustawienie z MistUpdate: wszystkie poprawki od razu, nie tylko bezpieczenstwa\nUnattended-Upgrade::Origins-Pattern { "origin=Ubuntu,archive=resolute-updates"; "origin=MistOS"; };\n')
+    if co == 'wczesniej-wylacz': return usun(WCZESNIEJ)
+    if co == 'wstrzymaj' and re.fullmatch(r'\d{4}-\d\d-\d\d', arg):
+        d = datetime.date.fromisoformat(arg); dzis = datetime.date.today()
+        if not dzis < d <= dzis + datetime.timedelta(days=36): sys.exit('zla data')
+        return pisz(WSTRZYMANE, f'// Ustawienie z MistUpdate: wstrzymane do {d}\nAPT::Periodic::Unattended-Upgrade "0";\n')
+    if co == 'wznow': return usun(WSTRZYMANE)
+    if co == 'wznow-po-terminie':   # codziennie przed automatyczna instalacja
+        try: d = re.search(r'do (\d{4}-\d\d-\d\d)', open(WSTRZYMANE).read())
+        except OSError: return 0
+        return usun(WSTRZYMANE) if not d or datetime.date.fromisoformat(d[1]) < datetime.date.today() else 0
+    if co == 'pora' and arg in ('6', '12', '17', '22'): pisz(PORA, f'# Ustawienie z MistUpdate\n[Timer]\nOnCalendar=\nOnCalendar=*-*-* {arg}:00\nRandomizedDelaySec=30m\n'); subprocess.run(['systemctl', 'daemon-reload']); return subprocess.run(['systemctl', 'restart', 'apt-daily-upgrade.timer']).returncode
+    if co == 'zapora-wlacz':
+        for p in (['default', 'deny', 'incoming'], ['default', 'allow', 'outgoing'], ['--force', 'enable']):
+            k = subprocess.run(['/usr/sbin/ufw', *p]).returncode
+            if k: return k
+        return 0
+    if co == 'zapora-wylacz': return subprocess.run(['/usr/sbin/ufw', 'disable']).returncode
+    if co in ('auto-wlacz', 'auto-wylacz'):
+        with open(AUTO, 'w') as f: f.write('// Ustawienie z MistUpdate: automatyczne poprawki bezpieczenstwa\nAPT::Periodic::Unattended-Upgrade "%d";\n' % (co == 'auto-wlacz'))
+        return 0
+    sys.exit('uzycie: ochrona-root zapora-wlacz|zapora-wylacz|auto-wlacz|auto-wylacz|wczesniej-wlacz|wczesniej-wylacz|wstrzymaj DATA|wznow|pora GODZINA')
+if __name__ == '__main__': sys.exit(main())

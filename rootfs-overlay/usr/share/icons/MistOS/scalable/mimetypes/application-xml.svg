@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<defs><linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9ebef"/></linearGradient><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc46a"/><stop offset="1" stop-color="#569233"/></linearGradient></defs>
+<path d="M16.500 5h20.700a4 4 0 0 1 2.830 1.170l11.300 11.300A4 4 0 0 1 52.500 20.300V53.500a5.500 5.500 0 0 1-5.500 5.500h-30.500a5.500 5.500 0 0 1-5.500-5.500v-43A5.500 5.500 0 0 1 16.500 5z" fill="url(#k)" stroke="#000" stroke-opacity=".14"/>
+<path d="M38 5.200v10.300a4.500 4.500 0 0 0 4.500 4.500h9.900" fill="#d5d9e0"/>
+<rect x="16" y="26" width="31.500" height="26.500" rx="6.500" fill="url(#p)"/><path fill="#ffffff" d="M20.35 40.69V38.81L27.58 35.66V37.8L22.68 39.73L22.75 39.62V39.88L22.68 39.77L27.58 41.7V43.83ZM34.4 33 31.03 45.5H29.1L32.46 33ZM43.15 40.69 35.92 43.83V41.7L40.83 39.77L40.76 39.88V39.62L40.83 39.73L35.92 37.8V35.66L43.15 38.81Z"/></svg>

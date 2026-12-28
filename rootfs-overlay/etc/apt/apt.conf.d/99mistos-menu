@@ -1,0 +1,4 @@
+// aktualizacja rozszerzenia pulpitu przywraca oryginalne menu - nakladamy nasze ponownie
+DPkg::Post-Invoke { "[ -x /usr/share/mistos/menu-pulpitu.py ] && /usr/share/mistos/menu-pulpitu.py || true"; };
+// nowe jadro tworzy menu startowe od nowa - przywracamy krotkie nazwy
+DPkg::Post-Invoke { "[ -x /usr/lib/mistos/menu-startowe ] && /usr/lib/mistos/menu-startowe || true"; };

@@ -1,0 +1,18 @@
+#!/bin/sh
+# Pomocnik MistUpdate (uruchamiany przez pkexec): sprawdz | instaluj | plik SCIEZKA
+export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a LC_ALL=C.UTF-8
+case "$1" in
+sprawdz)  exec apt-get -q -o APT::Update::Error-Mode=any -o DPkg::Lock::Timeout=120 update ;;
+instaluj) exec apt-get -q -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -o APT::Status-Fd=1 dist-upgrade ;;
+plik)   # aktualizacja MistOS z pliku .mistos: naglowek "MISTOS1", podpis Ed25519 (64 bajty), paczka
+    # najpierw kopia, zeby nikt nie podmienil pliku po sprawdzeniu; bez poprawnego podpisu nic sie nie instaluje
+    T=$(mktemp -d) || exit 1; trap 'rm -rf "$T"' EXIT; cp -- "$2" "$T/plik" || exit 1
+    [ "$(head -c 7 "$T/plik")" = MISTOS1 ] || { echo "To nie jest aktualizacja MistOS."; exit 3; }
+    tail -c +9 "$T/plik" | head -c 64 > "$T/podpis"; tail -c +73 "$T/plik" > "$T/mistos-system.deb"; rm -f "$T/plik"
+    openssl pkeyutl -verify -pubin -inkey /usr/share/mistos/aktualizacje.pem -rawin -in "$T/mistos-system.deb" -sigfile "$T/podpis" >/dev/null 2>&1 || { echo "Plik jest uszkodzony albo nie pochodzi od MistOS."; exit 3; }
+    [ "$(dpkg-deb -f "$T/mistos-system.deb" Package 2>/dev/null)" = mistos-system ] || { echo "To nie jest aktualizacja MistOS."; exit 3; }
+    N=$(dpkg-deb -f "$T/mistos-system.deb" Version); M=$(dpkg-query -W -f '${Version}' mistos-system 2>/dev/null || echo 0)
+    dpkg --compare-versions "$N" gt "$M" || { echo "Ten plik ma wersję $N, a w komputerze jest już $M."; exit 4; }
+    chmod 755 "$T"; apt-get -q -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -o APT::Status-Fd=1 install "$T/mistos-system.deb" ;;
+*) echo "uzycie: mistos-aktualizuj sprawdz|instaluj|plik SCIEZKA" >&2; exit 2 ;;
+esac

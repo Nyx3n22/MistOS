@@ -1,0 +1,34 @@
+[Icon Theme]
+Name=MistOS
+Comment=Ikony MistOS
+Inherits=Yaru,Adwaita,hicolor
+Example=folder
+Directories=scalable/apps,scalable/places,scalable/ui,scalable/mimetypes
+
+[scalable/apps]
+Context=Applications
+Size=64
+MinSize=8
+MaxSize=512
+Type=Scalable
+
+[scalable/places]
+Context=Places
+Size=64
+MinSize=8
+MaxSize=512
+Type=Scalable
+
+[scalable/ui]
+Context=Actions
+Size=64
+MinSize=8
+MaxSize=512
+Type=Scalable
+
+[scalable/mimetypes]
+Context=MimeTypes
+Size=64
+MinSize=8
+MaxSize=512
+Type=Scalable

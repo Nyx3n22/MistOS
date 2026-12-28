@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<language id="st" name="Structured Text (PLC)" version="2.0" section="Source">
+  <metadata><property name="mimetypes">text/x-structured-text</property><property name="globs">*.st;*.scl</property><property name="line-comment-start">//</property></metadata>
+  <styles><style id="comment" name="Comment" map-to="def:comment"/><style id="string" name="String" map-to="def:string"/><style id="keyword" name="Keyword" map-to="def:keyword"/><style id="type" name="Type" map-to="def:type"/><style id="number" name="Number" map-to="def:number"/></styles>
+  <default-regex-options case-sensitive="false"/>
+  <definitions><context id="st" class="no-spell-check"><include>
+    <context id="line-comment" style-ref="comment" class="comment" end-at-line-end="true"><start>//</start></context>
+    <context id="block" style-ref="comment" class="comment"><start>\(\*</start><end>\*\)</end></context>
+    <context id="string" style-ref="string" class="string" end-at-line-end="true"><start>'</start><end>'</end></context>
+    <context id="string2" style-ref="string" class="string" end-at-line-end="true"><start>"</start><end>"</end></context>
+    <context id="keyword" style-ref="keyword">
+      <keyword>PROGRAM</keyword>
+      <keyword>END_PROGRAM</keyword>
+      <keyword>FUNCTION</keyword>
+      <keyword>END_FUNCTION</keyword>
+      <keyword>FUNCTION_BLOCK</keyword>
+      <keyword>END_FUNCTION_BLOCK</keyword>
+      <keyword>VAR</keyword>
+      <keyword>VAR_INPUT</keyword>
+      <keyword>VAR_OUTPUT</keyword>
+      <keyword>VAR_IN_OUT</keyword>
+      <keyword>VAR_GLOBAL</keyword>
+      <keyword>END_VAR</keyword>
+      <keyword>IF</keyword>
+      <keyword>THEN</keyword>
+      <keyword>ELSIF</keyword>
+      <keyword>ELSE</keyword>
+      <keyword>END_IF</keyword>
+      <keyword>CASE</keyword>
+      <keyword>OF</keyword>
+      <keyword>END_CASE</keyword>
+      <keyword>FOR</keyword>
+      <keyword>TO</keyword>
+      <keyword>BY</keyword>
+      <keyword>DO</keyword>
+      <keyword>END_FOR</keyword>
+      <keyword>WHILE</keyword>
+      <keyword>END_WHILE</keyword>
+      <keyword>REPEAT</keyword>
+      <keyword>UNTIL</keyword>
+      <keyword>END_REPEAT</keyword>
+      <keyword>RETURN</keyword>
+      <keyword>EXIT</keyword>
+      <keyword>TRUE</keyword>
+      <keyword>FALSE</keyword>
+      <keyword>AND</keyword>
+      <keyword>OR</keyword>
+      <keyword>XOR</keyword>
+      <keyword>NOT</keyword>
+      <keyword>MOD</keyword>
+      <keyword>AT</keyword>
+    </context>
+    <context id="type" style-ref="type">
+      <keyword>BOOL</keyword>
+      <keyword>BYTE</keyword>
+      <keyword>WORD</keyword>
+      <keyword>DWORD</keyword>
+      <keyword>INT</keyword>
+      <keyword>DINT</keyword>
+      <keyword>UINT</keyword>
+      <keyword>REAL</keyword>
+      <keyword>LREAL</keyword>
+      <keyword>TIME</keyword>
+      <keyword>STRING</keyword>
+      <keyword>ARRAY</keyword>
+      <keyword>TON</keyword>
+      <keyword>TOF</keyword>
+      <keyword>TP</keyword>
+      <keyword>CTU</keyword>
+      <keyword>CTD</keyword>
+      <keyword>R_TRIG</keyword>
+      <keyword>F_TRIG</keyword>
+    </context>
+    <context id="number" style-ref="number"><match>\b(0x[0-9a-f]+|[0-9]+h?|[0-9]+\.[0-9]+|T#[0-9a-z_]+)\b</match></context>
+  </include></context></definitions>
+</language>

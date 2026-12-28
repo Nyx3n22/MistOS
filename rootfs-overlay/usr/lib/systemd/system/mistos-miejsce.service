@@ -1,0 +1,11 @@
+[Unit]
+Description=MistOS: wolne miejsce potrzebne do logowania
+After=local-fs.target systemd-journald.service
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/mistos/straznik miejsce
+
+[Install]
+WantedBy=multi-user.target

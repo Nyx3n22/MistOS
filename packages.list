@@ -1,0 +1,37 @@
+# system i sprzet
+linux-generic linux-firmware casper initramfs-tools systemd-resolved network-manager sudo locales pciutils
+console-setup keyboard-configuration unattended-upgrades ubuntu-drivers-common
+# obraz na cale okno i foldery udostepnione w VirtualBox (dziala tylko tam)
+virtualbox-guest-utils virtualbox-guest-x11 poppler-utils qrencode speech-dispatcher speech-dispatcher-espeak-ng
+# pulpit
+gdm3 ubuntu-session ubuntu-settings gnome-shell gnome-shell-ubuntu-extensions gnome-session gnome-control-center
+nautilus gnome-text-editor gir1.2-webkit-6.0 gir1.2-gtksource-5 python3-jedi python3-pil python3-cryptography rclone openssh-client dconf-cli openssl ufw gnome-sushi
+flatpak gir1.2-flatpak-1.0 xdg-desktop-portal-gnome xdg-utils
+yaru-theme-gtk yaru-theme-icon yaru-theme-gnome-shell plymouth plymouth-themes python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2-adw-1
+pipewire-audio wireplumber pulseaudio-utils bluez upower power-profiles-daemon
+# czcionki, takze dla flag i pism azjatyckich
+fonts-ubuntu fonts-comfortaa fonts-quicksand fonts-lato fonts-open-sans fonts-roboto-unhinted dmz-cursor-theme breeze-cursor-theme fonts-noto-color-emoji fonts-noto-cjk fonts-noto-core
+# granie i programy Windows
+steam-installer steam-devices gamescope gamemode mangohud wine wine64 wine32:i386
+mesa-vulkan-drivers mesa-vulkan-drivers:i386 libgl1-mesa-dri:i386
+# biuro, multimedia, kopie systemu
+libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-gtk3 vlc vlc-l10n timeshift
+gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav ffmpeg
+libreoffice-l10n-pl libreoffice-l10n-en-gb libreoffice-l10n-uk libreoffice-l10n-de libreoffice-l10n-fr libreoffice-l10n-it libreoffice-l10n-ru libreoffice-l10n-be
+libreoffice-l10n-zh-cn libreoffice-l10n-zh-tw libreoffice-l10n-es libreoffice-l10n-pt libreoffice-l10n-pt-br libreoffice-l10n-cs libreoffice-l10n-sk libreoffice-l10n-sl
+# jezyki systemu (kody jak w /usr/share/mistos/jezyki.py)
+language-pack-gnome-pl language-pack-gnome-en language-pack-gnome-uk language-pack-gnome-de language-pack-gnome-fr language-pack-gnome-it language-pack-gnome-be
+language-pack-gnome-ru language-pack-gnome-zh-hant language-pack-gnome-zh-hans language-pack-gnome-es language-pack-gnome-pt language-pack-gnome-cs language-pack-gnome-sk
+language-pack-gnome-sl language-pack-gnome-nl language-pack-gnome-sv language-pack-gnome-nb language-pack-gnome-da language-pack-gnome-fi language-pack-gnome-is
+language-pack-gnome-hu language-pack-gnome-ro language-pack-gnome-lt language-pack-gnome-lv language-pack-gnome-et language-pack-gnome-hr language-pack-gnome-sr
+language-pack-gnome-bg language-pack-gnome-el language-pack-gnome-tr language-pack-gnome-ja language-pack-gnome-ko language-pack-gnome-vi language-pack-gnome-id
+language-pack-gnome-hi language-pack-gnome-ar language-pack-gnome-he
+ibus-chewing ibus-libpinyin ibus-mozc ibus-hangul
+# instalator i rozruch
+calamares qt6-wayland grub-efi-amd64 grub-efi-amd64-signed shim-signed grub-pc-bin efibootmgr os-prober
+# antywirus
+clamav clamav-freshclam
+# lokalny asystent MistAI
+llama.cpp-tools libggml0-backend-vulkan
+# narzedzia dyskowe
+libnotify-bin dosfstools e2fsprogs btrfs-progs parted cryptsetup rsync squashfs-tools

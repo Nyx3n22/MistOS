@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=MistShield
+Comment=Antivirus protection
+Comment[pl]=Ochrona antywirusowa
+Exec=mistos-ustawienia ochrona
+Icon=mistos-ochrona
+Categories=System;Security;
+Keywords=antivirus;antywirus;security;ochrona;wirus;virus;clamav;

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Tryb gier: Steam na pelnym ekranie w gamescope. Zamkniecie Steam wraca do logowania.
+exec gamescope -e -f -- /usr/games/steam -gamepadui

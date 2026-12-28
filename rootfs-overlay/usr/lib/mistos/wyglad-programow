@@ -1,0 +1,6 @@
+#!/usr/bin/python3
+# Wyglad okien programow dla biezacego konta: po aktualizacji i przy pierwszym logowaniu
+import sys
+sys.path.insert(0, "/usr/share/mistos")
+import ustawienia as U
+U.styl_programow(); U.programy_flatpak()

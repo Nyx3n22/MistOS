@@ -1,0 +1,13 @@
+[Icon Theme]
+Name=MistOS-yellow
+Comment=Ikony MistOS
+Inherits=MistOS,Yaru-yellow,Yaru,Adwaita,hicolor
+Example=folder
+Directories=scalable/places
+
+[scalable/places]
+Context=Places
+Size=64
+MinSize=8
+MaxSize=512
+Type=Scalable

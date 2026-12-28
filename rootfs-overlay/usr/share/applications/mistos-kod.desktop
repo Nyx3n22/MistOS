@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=MistCode
+GenericName=Code editor
+GenericName[pl]=Edytor kodu
+Comment=Write and run code
+Comment[pl]=Pisz i uruchamiaj kod
+Exec=mistos-kod %U
+Icon=mistos-kod
+Categories=Development;IDE;TextEditor;
+StartupWMClass=pl.mistos.kod
+Keywords=code;editor;python;javascript;vscode;kod;edytor;programowanie;
+MimeType=text/javascript;application/javascript;text/x-typescript;text/x-tsx;text/x-jsx;text/x-python;text/x-python3;text/x-java;text/x-kotlin;text/rust;text/x-go;application/x-php;text/css;text/x-scss;application/json;application/xml;text/xml;application/yaml;application/toml;text/x-config;text/markdown;text/x-csrc;text/x-chdr;text/x-c++src;text/x-c++hdr;text/x-csharp;application/x-ruby;text/x-lua;text/x-luau;application/x-shellscript;application/x-bat;application/x-powershell;application/sql;text/x-swift;application/vnd.dart;text/x-vue;text/x-svelte;text/x-r;application/x-perl;text/x-asm;application/x-gdscript;text/x-haskell;text/x-elixir;text/x-zig;text/x-vb;text/x-dockerfile;text/x-makefile;text/x-cmake;text/x-git;text/x-lock;text/x-patch;text/x-log;text/x-structured-text;text/html;inode/directory;

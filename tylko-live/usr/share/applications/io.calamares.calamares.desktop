@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Install MistOS
+Name[pl]=Instalator MistOS
+Exec=/usr/bin/mistos-instalator
+Icon=mistos-instalator
+NoDisplay=true

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to MistOS
+Name[pl]=Witaj w MistOS
+Exec=mistos-ustawienia powitanie
+Icon=mistos
+Categories=System;
+StartupWMClass=pl.mistos.powitanie

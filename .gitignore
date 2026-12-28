@@ -1,0 +1,13 @@
+# obrazy i pliki robocze
+/work/
+*.iso
+*.iso.*
+*.sha256
+*.deb
+*.mistos
+__pycache__/
+/kanal/repo/
+
+# klucz podpisu aktualizacji nigdy nie trafia do repozytorium
+/klucz/
+*.key

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=MistAI
+Comment=Private assistant on your computer
+Comment[pl]=Prywatny asystent na Twoim komputerze
+Exec=mistos-ai
+Icon=mistos-ai
+Categories=Utility;
+StartupWMClass=pl.mistos.asystent
+Keywords=ai;assistant;asystent;chat;pomoc;help;

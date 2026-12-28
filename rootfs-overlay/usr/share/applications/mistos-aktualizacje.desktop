@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=MistUpdate
+Comment=System updates
+Comment[pl]=Aktualizacje systemu
+Exec=mistos-ustawienia aktualizacje
+Icon=mistos-aktualizacje
+Categories=System;
+Keywords=update;upgrade;aktualizacja;aktualizacje;

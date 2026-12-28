@@ -1,0 +1,4 @@
+# MistOS: zwykly Terminal ma ograniczone sudo. Pelne uprawnienia daje Terminal (Administrator), ktory pyta o haslo przez pkexec.
+# Zeby wrocic do zwyklego zachowania Ubuntu, usun ten plik w Terminalu (Administrator): rm /etc/sudoers.d/zz-mistos
+%sudo ALL=(ALL:ALL) !ALL
+%sudo ALL=(root) /usr/lib/mistos/mist-root

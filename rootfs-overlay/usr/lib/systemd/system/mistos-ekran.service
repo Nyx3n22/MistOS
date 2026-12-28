@@ -1,0 +1,12 @@
+[Unit]
+Description=MistOS: sprawdzenie ekranu logowania
+After=display-manager.service
+ConditionPathExists=!/run/mistos/bez-straznika
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/mistos/straznik ekran
+Nice=10
+
+[Install]
+WantedBy=graphical.target

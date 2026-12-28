@@ -1,0 +1,9 @@
+#!/usr/bin/python3 -I
+"""Instaluje jeden plik .deb wybrany w MistStore. Uruchamia go pkexec, za kazdym razem po podaniu hasla (pl.mistos.plik)."""
+import os, stat, subprocess, sys
+p = sys.argv[1] if len(sys.argv) == 2 else ''
+if not p.startswith('/') or not p.endswith('.deb') or '\n' in p: sys.exit('zly plik')
+try: s = os.stat(p)
+except OSError as e: sys.exit(str(e))
+if not stat.S_ISREG(s.st_mode): sys.exit('to nie jest plik')
+sys.exit(subprocess.run(['apt-get', '-y', '-o', 'DPkg::Lock::Timeout=180', '-o', 'Dpkg::Options::=--force-confdef', '-o', 'Dpkg::Options::=--force-confold', 'install', p], env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8', 'DEBIAN_FRONTEND': 'noninteractive', 'NEEDRESTART_MODE': 'a', 'HOME': '/root'}).returncode)

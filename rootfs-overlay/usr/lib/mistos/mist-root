@@ -1,0 +1,21 @@
+#!/usr/bin/python3 -I
+"""Czesc "mist" dzialajaca jako root (pkexec albo ograniczone sudo). Przyjmuje tylko kilka sprawdzonych operacji na paczkach z podpisanych zrodel."""
+import re, subprocess, sys
+CHRONIONE = re.compile(r'^(mistos-system|gnome-shell|gdm3|gnome-session.*|systemd.*|linux-(image|modules|generic|firmware).*|grub.*|shim-signed|apt|dpkg|bash|coreutils.*|sudo.*|polkitd|pkexec|network-manager|libc6|python3|python3-gi|mutter.*|casper)$')
+ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8', 'DEBIAN_FRONTEND': 'noninteractive', 'NEEDRESTART_MODE': 'a', 'HOME': '/root'}
+def apt(*a): return subprocess.run(['apt-get', '-y', '-o', 'DPkg::Lock::Timeout=180', '-o', 'Dpkg::Options::=--force-confdef', '-o', 'Dpkg::Options::=--force-confold', *a], env=ENV).returncode
+def paczki(l):
+    if not l or not all(re.fullmatch(r'[a-z0-9][a-z0-9+.-]{1,80}', x) for x in l): sys.exit('mist: zla nazwa paczki')
+    return l
+def main():
+    co, reszta = (sys.argv[1] if len(sys.argv) > 1 else ''), sys.argv[2:]
+    if co == 'install': apt('update', '-qq'); return apt('install', '--', *paczki(reszta))
+    if co == 'remove':
+        s = subprocess.run(['apt-get', '-s', 'remove', '--', *paczki(reszta)], env=ENV, capture_output=True, text=True); z = [x for x in re.findall(r'^Remv (\S+)', s.stdout, re.M) if CHRONIONE.match(x)]
+        if z: print('mist: ' + ', '.join(z[:5]) + ' - potrzebne systemowi, nie usuwam. / needed by the system, not removed.', file=sys.stderr); return 3
+        return apt('remove', '--', *reszta) or apt('autoremove')
+    if co == 'update': return apt('update') or apt('dist-upgrade')
+    if co == 'clean': return apt('autoremove') or apt('clean')
+    if co == 'fix': return subprocess.run(['dpkg', '--configure', '-a'], env=ENV).returncode or apt('update') or apt('-f', 'install')
+    sys.exit('uzycie: mist-root install|remove|update|clean|fix')
+if __name__ == '__main__': sys.exit(main())

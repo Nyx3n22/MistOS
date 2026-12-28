@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.desktop.mistos
+Exec=/usr/lib/mistos/wybor-plikow
+SystemdService=mistos-wybor.service

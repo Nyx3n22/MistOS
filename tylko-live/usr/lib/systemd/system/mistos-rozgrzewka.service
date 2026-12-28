@@ -1,0 +1,13 @@
+[Unit]
+Description=MistOS: wczytanie najczesciej uzywanych programow do pamieci
+ConditionPathExists=/cdrom/casper
+After=display-manager.service
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+ExecStart=/usr/lib/mistos/rozgrzewka
+
+[Install]
+WantedBy=graphical.target

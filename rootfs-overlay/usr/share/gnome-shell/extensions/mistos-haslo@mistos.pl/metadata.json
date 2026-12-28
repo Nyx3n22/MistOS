@@ -1,0 +1,1 @@
+{"uuid": "mistos-haslo@mistos.pl", "name": "MistOS: ekran hasla", "description": "Ruchome tlo i czytelne pole hasla na ekranie logowania i blokady", "shell-version": ["50"], "session-modes": ["gdm", "user", "unlock-dialog"], "version": 1}

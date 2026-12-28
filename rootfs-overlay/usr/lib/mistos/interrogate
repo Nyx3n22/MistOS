@@ -1,0 +1,182 @@
+#!/usr/bin/python3 -I
+import ctypes, getpass, glob, hmac, json, os, pwd, grp, re, shutil, signal, sqlite3, subprocess, sys, time
+
+PL = (os.environ.get('LC_ALL') or os.environ.get('LC_MESSAGES') or os.environ.get('LANG') or 'pl').startswith('pl'); T = lambda pl, en: pl if PL else en
+K = lambda k, t: f'\x1b[{k}m{t}\x1b[0m' if sys.stdout.isatty() else t
+ZAKRESY = ('account', 'settings', 'ai', 'skyfold', 'web', 'store', 'code', 'terminal', 'security', 'files')
+TAJNE = re.compile(r'pin|has[lł]o|pass|token|secret|klucz|\bkey\b|sol$|client', re.I)
+def czysty(t): return re.sub(r'[\x00-\x08\x0b-\x1f\x7f-\x9f]', '', str(t))   # tresc z plikow nie moze sterowac terminalem
+def koniec(t): print(K('1;31', '✗ ') + t, file=sys.stderr); sys.exit(1)
+def naglowek(t): print('\n' + K('1;36', t))
+def w(n, v, wc=2): print(' ' * wc + K('2', czysty(n) + ':') + ' ' + czysty(v))
+def data(s): return time.strftime('%d.%m.%Y %H:%M', time.localtime(float(s))) if s else '-'
+def mb(b):
+    for j in ('B', 'KB', 'MB', 'GB'):
+        if b < 1000 or j == 'GB': return (f'{b:.0f} {j}' if j in ('B', 'KB') else f'{b:.1f} {j}').replace('.', ',' if PL else '.')
+        b /= 1000
+def js(p, brak=None):
+    try: return json.load(open(p, encoding='utf-8'))
+    except (OSError, ValueError): return {} if brak is None else brak
+def pliki(p):
+    """(sciezka, rozmiar, zmiana) wszystkich plikow; dowiazan nie sledzi."""
+    if os.path.islink(p) or not os.path.exists(p): return
+    if os.path.isfile(p): s = os.stat(p); yield p, s.st_size, s.st_mtime; return
+    for k, _d, f in os.walk(p):
+        for x in f:
+            try: s = os.lstat(os.path.join(k, x)); yield os.path.join(k, x), s.st_size, s.st_mtime
+            except OSError: pass
+def waga(*p): return sum(x[1] for q in p for x in pliki(q))
+def baza(p, q):
+    try:
+        b = sqlite3.connect(f'file:{p}?mode=ro', uri=True, timeout=3)
+        try: return b.execute(q).fetchall()
+        finally: b.close()
+    except sqlite3.Error: return []
+
+# ---------------------------------------------------------------- haslo i tozsamosc
+def haslo_pasuje(u, h):
+    s = next((l.split(':')[1] for l in open('/etc/shadow', encoding='utf-8') if l.startswith(u + ':')), '')
+    if not s.startswith('$'): return False
+    c = ctypes.CDLL('libcrypt.so.1'); c.crypt.restype = ctypes.c_char_p; c.crypt.argtypes = [ctypes.c_char_p] * 2; o = c.crypt(h.encode(), s.encode()); return bool(o) and hmac.compare_digest(o, s.encode())
+def zapytaj_haslo(u):
+    for i in range(3):
+        try: h = getpass.getpass(T(f'Hasło użytkownika {u}: ', f'Password of {u}: '))
+        except (EOFError, KeyboardInterrupt): print(); sys.exit(130)
+        if haslo_pasuje(u, h): return
+        time.sleep(2); print(T('Złe hasło.', 'Wrong password.'), file=sys.stderr)
+    sys.exit(1)
+def zostan(p):
+    """Od tej chwili program ma tylko uprawnienia osoby, ktorej danych dotyczy."""
+    os.initgroups(p.pw_name, p.pw_gid); os.setgid(p.pw_gid); os.setuid(p.pw_uid); r = f'/run/user/{p.pw_uid}'
+    e = {k: os.environ[k] for k in ('LANG', 'LC_ALL', 'LC_MESSAGES', 'TERM') if k in os.environ}; e.update(HOME=p.pw_dir, USER=p.pw_name, LOGNAME=p.pw_name, PATH='/usr/bin:/bin')
+    if os.path.exists(r + '/bus'): e.update(XDG_RUNTIME_DIR=r, DBUS_SESSION_BUS_ADDRESS=f'unix:path={r}/bus')
+    os.environ.clear(); os.environ.update(e); os.chdir(p.pw_dir if os.path.isdir(p.pw_dir) else '/')
+def uruchom(*p, szyna=False):
+    if szyna and 'DBUS_SESSION_BUS_ADDRESS' not in os.environ: p = ('dbus-run-session', '--', *p)
+    try: return subprocess.run(p, capture_output=True, text=True, timeout=40).stdout
+    except (OSError, subprocess.TimeoutExpired): return ''
+
+class Dane:
+    def __init__(self, p):
+        d = p.pw_dir; self.p, self.dom = p, d; self.kf, self.dn, self.pm, self.st = d + '/.config/mistos', d + '/.local/share/mistos', d + '/.cache/mistos', d + '/.local/state/mistos'; self.sky = d + '/Skyfold'
+    def foldery(self):
+        t = {}
+        try: t = dict(re.findall(r'^XDG_(\w+)_DIR="\$HOME/([^"]+)"', open(self.dom + '/.config/user-dirs.dirs', encoding='utf-8').read(), re.M))
+        except OSError: pass
+        return [x for x in dict.fromkeys(os.path.normpath(f'{self.dom}/{v}') for v in (t.values() or ('Desktop', 'Documents', 'Downloads', 'Pictures', 'Music', 'Videos'))) if x != self.dom and os.path.isdir(x) and not os.path.islink(x)]
+    # ------------------------------------------------ pokazywanie
+    def account(self, pelne):
+        p = self.p; gr = sorted(g.gr_name for g in grp.getgrall() if p.pw_name in g.gr_mem or g.gr_gid == p.pw_gid); w(T('Konto w systemie', 'System account'), f"{p.pw_name} ({p.pw_gecos.split(',')[0] or '-'})"); w(T('Administrator', 'Administrator'), T('tak', 'yes') if 'sudo' in gr else T('nie', 'no'))
+        if pelne: w('UID', p.pw_uid); w(T('Grupy', 'Groups'), ', '.join(gr)); w(T('Folder', 'Home'), p.pw_dir); w(T('Powłoka', 'Shell'), p.pw_shell)
+        ak = js(self.dn + '/profile/aktywny.json').get('id'); l = [(i, js(f'{self.dn}/profile/{i}/profil.json')) for i in (sorted(os.listdir(self.dn + '/profile')) if os.path.isdir(self.dn + '/profile') else [])]; l = [x for x in l if x[1].get('nick')]; w('MistAccount', ', '.join(d['nick'] + (T(' (zalogowane)', ' (signed in)') if i == ak else '') for i, d in l) or T('brak', 'none'))
+        nz = {x['id']: x['pl' if PL else 'en'] for x in js('/usr/share/mistos/osiagniecia.json').get('lista', [])}; kl = js(self.kf + '/skyfold/klucze.json')
+        for i, d in l if pelne else []:
+            k = f'{self.dn}/profile/{i}/'; z, c, li = js(k + 'zdobyte.json'), js(k + 'czas.json'), js(k + 'liczniki.json'); print('  ' + K('1', czysty(d['nick']))); w('ID', i, 4); w(T('Założone', 'Created'), data(d.get('zalozony')), 4); w(T('Hasło', 'Password'), T('ustawione (ukryte)', 'set (hidden)') if d.get('pin') else T('brak', 'none'), 4); w(T('Zdjęcie', 'Photo'), T('tak', 'yes') if os.path.exists(k + 'zdjecie.png') else T('nie', 'no'), 4); w(T('Kopia w chmurze', 'Cloud backup'), T('włączona', 'on') if i in kl else T('wyłączona', 'off'), 4)
+            w(T('Osiągnięcia', 'Achievements'), f'{len(z)}/{len(nz) or "?"}', 4); [w(nz.get(x, x), data(v if isinstance(v, (int, float)) else (v or {}).get('kiedy') if isinstance(v, dict) else 0), 6) for x, v in (z.items() if isinstance(z, dict) else ((x, 0) for x in z))]; [w(n, v, 6) for n, v in li.items() if isinstance(v, (int, float, str))]
+            cz = [v for v in c.values() if isinstance(v, dict) and v.get('s')]; cz and print('    ' + K('2', T('Czas w programach:', 'Time in apps:'))); [w(v.get('n') or '?', (f"{v['s'] / 3600:.1f} h".replace('.', ',' if PL else '.') if v['s'] > 3599 else f"{v['s'] / 60:.0f} min") + T(f", uruchomień: {v.get('u', 0)}, ostatnio {data(v.get('o'))}", f", starts: {v.get('u', 0)}, last {data(v.get('o'))}"), 6) for v in sorted(cz, key=lambda v: -v['s'])]
+    def settings(self, pelne):
+        t = uruchom('dconf', 'dump', '/', szyna=True); n = len(re.findall(r'^[^\[\s][^=]*=', t, re.M)); w(T('Zmienione ustawienia', 'Changed settings'), n); cz = lambda k: (re.search(rf"^{k}=(.*)$", t, re.M) or [None, T('domyślne', 'default')])[1].strip("'"); [w(a, cz(k)) for a, k in ((T('Wygląd', 'Appearance'), 'color-scheme'), (T('Tapeta', 'Wallpaper'), 'picture-uri'), (T('Pasek', 'Taskbar'), 'okna'), (T('Klawiatura', 'Keyboard'), 'sources'))]
+        if pelne:
+            for l in t.splitlines(): k, z, v = l.partition('='); print('  ' + (K('1', czysty(l)) if l.startswith('[') else czysty(l) if not z or not TAJNE.search(k) else f'{czysty(k)}=' + T('(ukryte)', '(hidden)')))
+    def rozmowy(self): return sorted(((f, js(f)) for f in glob.glob(glob.escape(self.dn) + '/ai/rozmowy/*.json')), key=lambda x: x[1].get('czas') or 0)
+    def ai(self, pelne):
+        r = self.rozmowy(); w(T('Rozmowy', 'Chats'), len(r)); w(T('Wiadomości', 'Messages'), sum(len(d.get('wiad') or []) for _f, d in r)); r and w(T('Ostatnia', 'Last one'), data(r[-1][1].get('czas'))); m = glob.glob(glob.escape(self.dn) + '/ai/*.gguf'); w(T('Modele', 'Models'), ', '.join(f'{os.path.basename(x)[:-5]} ({mb(os.path.getsize(x))})' for x in m) or T('brak', 'none'))
+        if pelne:
+            [w(k, T('(ukryte)', '(hidden)') if TAJNE.search(k) else v) for k, v in js(self.kf + '/mistai.json').items()]
+            for _f, d in r:
+                print('\n  ' + K('1', czysty(d.get('tytul') or '?')) + K('2', '  ' + data(d.get('czas')))); [print('    ' + K('36', T('Ty', 'You') if x.get('role') == 'user' else 'MistAI') + ': ' + czysty(x.get('content', '')).replace('\n', '\n      ')) for x in d.get('wiad') or [] if x.get('role') != 'system']
+    def skyfold(self, pelne):
+        k = js(self.kf + '/skyfold/skyfold.json'); w(T('Chmura', 'Cloud'), f"{k.get('rodzaj', '?')} {k.get('opis') or ''}" if k.get('zdalny') else T('niepołączona', 'not connected')); l = list(pliki(self.sky)); w(T('Pliki w folderze', 'Files in the folder'), f'{len(l)} ({mb(sum(x[1] for x in l))})')
+        if pelne:
+            [w(n, data(v) if n == 'od' else T('(ukryte)', '(hidden)') if TAJNE.search(n) else v) for n, v in k.items()]; [w(n, T('(ukryte)', '(hidden)') if TAJNE.search(n) else v) for n, v in js(self.st + '/skyfold.json').items()]; w(T('Dane logowania do chmury', 'Cloud sign-in data'), T('zapisane (ukryte)', 'saved (hidden)') if os.path.exists(self.kf + '/skyfold/rclone.conf') else T('brak', 'none')); v = list(pliki(self.dn + '/skyfold/wersje')); w(T('Zachowane starsze wersje', 'Kept older versions'), f'{len(v)} ({mb(sum(x[1] for x in v))})'); [w(os.path.relpath(p, self.sky), f'{mb(b)}, {data(c)}', 4) for p, b, c in sorted(l)]
+    def web(self, pelne):
+        b = self.dn + '/web/dane.db'; h, z, s = (baza(b, q) for q in ('select ost, url, tytul, ile from historia order by ost desc', 'select tytul, url from zakladki order by kolej', 'select host, dane from strony')); c = baza(self.dn + '/web/ciasteczka.db', 'select host, count(*) from moz_cookies group by host order by 1'); w(T('Strony w historii', 'Pages in history'), len(h)); w(T('Zakładki', 'Bookmarks'), len(z)); w(T('Ciasteczka', 'Cookies'), sum(x[1] for x in c)); w(T('Pamięć podręczna', 'Cache'), mb(waga(self.pm + '/web')))
+        if pelne:
+            for t, l in ((T('Historia', 'History'), [(data(o), f'{t or ""} {u} ({i}×)') for o, u, t, i in h]), (T('Zakładki', 'Bookmarks'), z), (T('Ciasteczka', 'Cookies'), c), (T('Ustawienia stron', 'Site settings'), s)): l and print('  ' + K('1', t)); [w(x[0] or '-', x[1], 4) for x in l]
+    def store(self, pelne):
+        o = js(self.dn + '/oceny.json'); f = [x.split('\t') for x in uruchom('flatpak', 'list', '--app', '--columns=name,application,version,size').splitlines()]; w(T('Programy z MistStore', 'MistStore apps'), len(f)); w(T('Twoje oceny', 'Your ratings'), len(o)); w(T('Pamięć podręczna', 'Cache'), mb(waga(self.pm + '/sklep', self.pm + '/ikony', self.pm + '/spis.db')))
+        if pelne: [w(x[0], ' · '.join(x[1:]), 4) for x in f]; [w(n, T('(ukryte)', '(hidden)') if TAJNE.search(str(n)) else v, 4) for n, v in (o.items() if isinstance(o, dict) else enumerate(o))]
+    def code(self, pelne):
+        s = js(self.dn + '/kod/sesja.json'); b = sorted(os.path.basename(x).rsplit('.dist-info', 1)[0] for x in glob.glob(glob.escape(self.dn) + '/python/lib/python*/site-packages/*.dist-info')); w(T('Otwarte pliki', 'Open files'), len(s.get('pliki') or [])); w(T('Biblioteki Pythona', 'Python libraries'), len(b))
+        if pelne: w(T('Folder', 'Folder'), s.get('folder') or '-'); [w('•', x, 4) for x in (s.get('pliki') or []) + b]
+    def historie(self): return [x for x in (f'{self.dom}/{n}' for n in ('.bash_history', '.python_history', '.node_repl_history', '.lesshst')) if os.path.isfile(x) and not os.path.islink(x)]
+    def terminal(self, pelne):
+        for p in self.historie():
+            if p.endswith('.lesshst'): continue
+            l = open(p, encoding='utf-8', errors='replace').read().splitlines(); w(os.path.basename(p), T('wiersze: ', 'lines: ') + str(len(l))); pelne and [print('    ' + czysty(x)) for x in l]
+        self.historie() or w(T('Historia poleceń', 'Command history'), T('pusta', 'empty'))
+    def security(self, pelne):
+        l = list(pliki(self.dn + '/kwarantanna')); w(T('Pliki w kwarantannie', 'Files in quarantine'), len(l)); pelne and [w(os.path.basename(p), f'{mb(b)}, {data(c)}', 4) for p, b, c in l]
+    def files(self, pelne):
+        ws = []
+        for f in self.foldery(): l = list(pliki(f)); ws += l; w(os.path.basename(f), T('pliki: ', 'files: ') + f'{len(l)}, ' + mb(sum(x[1] for x in l)))
+        w(T('Kosz', 'Trash'), mb(waga(self.dom + '/.local/share/Trash')))
+        if pelne:
+            for t, k in ((T('Największe', 'Largest'), 1), (T('Ostatnio zmieniane', 'Recently changed'), 2)): print('  ' + K('1', t)); [w(os.path.relpath(x[0], self.dom), f'{mb(x[1])}, {data(x[2])}', 4) for x in sorted(ws, key=lambda x: -x[k])[:40]]
+    # ------------------------------------------------ usuwanie: (tymczasowe, wszystko)
+    def do_usuniecia(self, z, pelne):
+        g = lambda *w_: [x for p in w_ for x in glob.glob(p, include_hidden=True)]; e = glob.escape; dn, pm, kf, st = map(e, (self.dn, self.pm, self.kf, self.st)); t, c = {
+            'account': ([f'{dn}/profile/**/*.nowe'], [f'{dn}/profile', f'{kf}/skyfold/klucze.json']), 'settings': ([f'{pm}/spis.db.tmp'], [f'{kf}/powitanie']),
+            'ai': ([f'{dn}/ai/*.czesc', f'{dn}/ai/rozmowy/*.nowy', f'{pm}/ai'], [f'{dn}/ai', f'{kf}/mistai.json']), 'skyfold': ([f'{kf}/skyfold/*.n'], [f'{dn}/skyfold', f'{kf}/skyfold/skyfold.json', f'{kf}/skyfold/rclone.conf', f'{kf}/skyfold/known_hosts', f'{st}/skyfold.json', f'{st}/skyfold-czeka']),
+            'web': ([f'{pm}/web'], [f'{dn}/web', f'{kf}/web.json']), 'store': ([f'{pm}/sklep', f'{pm}/ikony', f'{pm}/spis.db*'], [f'{dn}/oceny.json']), 'code': ([f'{pm}/kod', f'{dn}/budowanie'], [f'{dn}/kod', f'{dn}/python']),
+            'terminal': ([f'{e(self.dom)}/.lesshst'], [e(x) for x in self.historie()]), 'security': ([], [f'{dn}/kwarantanna']), 'files': ([f'{e(self.dom)}/.cache/thumbnails', f'{e(self.dom)}/.local/share/Trash/*'], [f'{e(f)}/*' for f in self.foldery()])}[z]
+        return [x for x in dict.fromkeys(g(*t, *(c if pelne else []))) if not (x + '/').startswith(self.sky + '/')]
+    def zamknij(self, z):
+        """Otwarte okno zapisaloby swoje dane od nowa, wiec najpierw je zamykamy."""
+        n = {'ai': ('mistai', 'llama-server'), 'web': ('mistweb',), 'code': ('kod',), 'store': ('sklep', 'centrum'), 'account': ('sklep', 'centrum'), 'settings': ('centrum',), 'skyfold': ('centrum',)}.get(z, ()); ile = 0
+        for d in filter(str.isdigit, os.listdir('/proc')):
+            try: a = open(f'/proc/{d}/cmdline', 'rb').read().decode(errors='replace').split('\0'); moj = os.stat(f'/proc/{d}').st_uid == self.p.pw_uid
+            except OSError: continue
+            if moj and any(os.path.basename(a[0]) == x or len(a) > 2 and a[1].endswith('mistos/start.py') and a[2] == x or len(a) > 1 and a[1] == f'/usr/share/mistos/{x}.py' for x in n):
+                try: os.kill(int(d), signal.SIGTERM); ile += 1
+                except OSError: pass
+        ile and time.sleep(1.5)
+    def usun(self, z, pelne, lista):
+        if pelne: self.zamknij(z)
+        if pelne and z == 'skyfold': uruchom('systemctl', '--user', 'disable', '--now', 'mistos-skyfold.service')
+        if pelne and z == 'account' and os.path.isdir(self.dn + '/profile'):   # powloka trzyma liczniki w pamieci: najpierw wylogowanie, potem kasowanie
+            try: open(self.dn + '/profile/aktywny.json', 'w').write('{"id": null}')
+            except OSError: pass
+            'DBUS_SESSION_BUS_ADDRESS' in os.environ and uruchom('gdbus', 'call', '--session', '--timeout', '3', '--dest', 'org.gnome.Shell', '--object-path', '/pl/mistos/Osiagniecia', '--method', 'pl.mistos.Osiagniecia.Przeladuj')
+        if pelne and z in ('settings', 'code'): uruchom('dconf', 'reset', '-f', '/' if z == 'settings' else '/pl/mistos/kod/', szyna=True)
+        zle = []
+        for p in lista:
+            try: shutil.rmtree(p) if os.path.isdir(p) and not os.path.islink(p) else os.path.lexists(p) and os.remove(p)
+            except OSError as e: zle.append(f'{p}: {e.strerror}')
+        if z == 'settings' and pelne: uruchom('/usr/bin/python3', '-c', "import sys; sys.path.insert(0, '/usr/share/mistos'); import ustawienia; ustawienia.styl_programow()")
+        return zle
+
+def main():
+    if os.geteuid() or os.environ.get('MISTOS_TERMINAL') != 'admin': sys.exit(127)
+    a = [x for x in re.split(r'[/\s]+', re.sub(r'(?<=[^/\s])\*', '/*', '/'.join(sys.argv[1:]))) if x]; co = a.pop(0) if a else ''
+    if co not in ('user', 'delete'): koniec(T('Nieznane polecenie', 'Unknown command'))
+    pelne = '*' in a; a = [x for x in a if x != '*']; zakres = a.pop(0).lower() if a and a[0].lower() in (*ZAKRESY, 'all') else None; kto = a.pop(0) if a else None
+    if a or not zakres and co == 'delete' or not zakres and not kto: koniec(T('Nieznana część: ', 'Unknown part: ') + czysty(' '.join(([kto] if kto and not zakres else []) + a) or '-'))
+    zakres = zakres or 'all'
+    try: p = pwd.getpwnam(kto) if kto else pwd.getpwuid(int(os.environ.get('PKEXEC_UID') or os.environ.get('SUDO_UID') or 0))
+    except (KeyError, ValueError): koniec(T('Nie ma takiego użytkownika: ', 'No such user: ') + czysty(kto))
+    if p.pw_uid and not 1000 <= p.pw_uid < 60000: koniec(T('To konto systemowe, nie ma tu danych.', 'This is a system account, it holds no data.'))
+    if not sys.stdin.isatty(): koniec(T('To polecenie działa tylko w oknie Terminala.', 'This command only works in a Terminal window.'))
+    zapytaj_haslo(p.pw_name); zostan(p); d = Dane(p); l = [z for z in ZAKRESY if z == zakres or zakres == 'all' and not (co == 'delete' and z == 'files')]
+    def pytaj(t, slowo=None):
+        try: o = input(t).strip().lower()
+        except (EOFError, KeyboardInterrupt): print(); o = ''
+        if o not in slowo if slowo else o not in ('t', 'tak', 'y', 'yes'): print(T('Anulowano.', 'Cancelled.')); sys.exit(1)
+    if co == 'user':
+        pytaj(T(f'Pokazać {"pełne" if pelne else "ogólne"} informacje o koncie {p.pw_name}? [t/N] ', f'Show {"full" if pelne else "general"} information about {p.pw_name}? [y/N] '))
+        for z in l:
+            naglowek(z)
+            try: getattr(d, z)(pelne)
+            except (OSError, AttributeError, TypeError, ValueError, KeyError) as e: w(T('Nie udało się odczytać', 'Could not read'), e)
+        return 0
+    do = {z: d.do_usuniecia(z, pelne) for z in l}; jest = False
+    for z, x in do.items():
+        if x or pelne and z in ('settings', 'skyfold'): jest = True; w(z, T('wszystkie zmienione ustawienia', 'all changed settings') if z == 'settings' and pelne else mb(waga(*x)) if x else T('połączenie z chmurą', 'cloud connection'))
+    if not jest: print(T('Nie ma czego usuwać.', 'Nothing to delete.')); return 0
+    if pelne and 'skyfold' in l: print('  ' + T('Pliki w folderze Skyfold i w chmurze zostają, znika tylko połączenie.', 'Files in the Skyfold folder and in the cloud stay, only the connection is removed.'))
+    if pelne: pytaj(T(f'Tego nie da się cofnąć. Aby usunąć dane konta {p.pw_name}, wpisz USUŃ: ', f'This cannot be undone. To delete the data of {p.pw_name}, type DELETE: '), ('usuń', 'usun', 'delete'))
+    else: pytaj(T('Usunąć te dane tymczasowe? [t/N] ', 'Delete this temporary data? [y/N] '))
+    bl = [b for z in l for b in d.usun(z, pelne, do[z])]; [print(K('1;31', '✗ ') + czysty(b), file=sys.stderr) for b in bl[:20]]; print(K('1;32', '✓ ') + T('Usunięto.', 'Deleted.') if not bl else T('Części nie udało się usunąć.', 'Some items could not be deleted.')); return bool(bl)
+if __name__ == '__main__':
+    try: sys.exit(main())
+    except (KeyboardInterrupt, BrokenPipeError): sys.exit(130)

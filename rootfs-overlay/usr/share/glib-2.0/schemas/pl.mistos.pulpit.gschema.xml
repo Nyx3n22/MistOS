@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="pl.mistos.pulpit" path="/pl/mistos/pulpit/">
+    <key name="szukaj" type="s">
+      <choices><choice value="pole"/><choice value="ikona"/><choice value="ukryte"/></choices>
+      <default>'pole'</default>
+      <summary>Wyszukiwarka na pasku</summary>
+    </key>
+    <key name="start-rozmiar" type="s">
+      <choices><choice value="maly"/><choice value="sredni"/><choice value="duzy"/></choices>
+      <default>'sredni'</default>
+      <summary>Wielkosc menu Start</summary>
+    </key>
+    <key name="okna" type="s">
+      <choices><choice value="sprezyste"/><choice value="plynne"/><choice value="przyblizenie"/><choice value="unoszenie"/></choices>
+      <default>'plynne'</default>
+      <summary>Animacja otwierania okien</summary>
+    </key>
+    <key name="szybkosc" type="d">
+      <range min="0.5" max="2.5"/>
+      <default>1.0</default>
+      <summary>Szybkosc animacji</summary>
+    </key>
+    <key name="rog" type="s">
+      <choices><choice value="male"/><choice value="srednie"/><choice value="duze"/></choices>
+      <default>'srednie'</default>
+      <summary>Zaokraglenie menu i paneli</summary>
+    </key>
+    <key name="gorny-pasek" type="s">
+      <choices><choice value="zwykly"/><choice value="jasny"/><choice value="ciemny"/><choice value="przezroczysty"/><choice value="kolor"/></choices>
+      <default>'zwykly'</default>
+      <summary>Wyglad gornego paska</summary>
+    </key>
+    <key name="pasek-kolor" type="s">
+      <choices><choice value="auto"/><choice value="ciemny"/><choice value="jasny"/><choice value="kolor"/><choice value="przezroczysty"/></choices>
+      <default>'auto'</default>
+      <summary>Kolor paska zadan</summary>
+    </key>
+    <key name="animowane-tlo" type="s">
+      <choices><choice value="brak"/><choice value="krajobraz"/><choice value="gwiazdy"/><choice value="swietliki"/><choice value="snieg"/><choice value="deszcz"/><choice value="mgla"/><choice value="babelki"/><choice value="iskry"/><choice value="liscie"/></choices>
+      <default>'brak'</default>
+      <summary>Animacja na tapecie</summary>
+    </key>
+    <key name="fale-ruch" type="s">
+      <choices><choice value="auto"/><choice value="tak"/><choice value="nie"/></choices>
+      <default>'auto'</default>
+      <summary>Falowanie tla w oknach MistOS i na ekranie hasla; auto: stoi tylko na slabym komputerze</summary>
+    </key>
+    <key name="animowane-ile" type="i">
+      <range min="20" max="200"/>
+      <default>100</default>
+      <summary>Ilosc elementow animowanego tla w procentach</summary>
+    </key>
+    <key name="akcent" type="s">
+      <default>'mono'</default>
+      <summary>Kolor wyrozniony: mono (czarno-bialy), systemowy (z accent-color) albo #rrggbb</summary>
+    </key>
+    <key name="przezroczystosc" type="b">
+      <default>true</default>
+      <summary>Lekko przezroczyste panele i menu</summary>
+    </key>
+    <key name="opisy" type="b">
+      <default>true</default>
+      <summary>Opisy pod nazwami na listach w Ustawieniach</summary>
+    </key>
+    <key name="przyciski-styl" type="s">
+      <choices><choice value="plaskie"/><choice value="kola"/><choice value="duze"/></choices>
+      <default>'plaskie'</default>
+      <summary>Wyglad przyciskow okien</summary>
+    </key>
+    <key name="start-uklad" type="s">
+      <choices><choice value="przypiete"/><choice value="wszystkie"/></choices>
+      <default>'przypiete'</default>
+      <summary>Co pokazuje menu Start po otwarciu</summary>
+    </key>
+    <key name="osiagniecia" type="b">
+      <default>true</default>
+      <summary>Dymki o zdobytych osiagnieciach</summary>
+    </key>
+    <key name="pasek-styl" type="s">
+      <choices><choice value="auto"/><choice value="windows"/><choice value="mac"/></choices>
+      <default>'auto'</default>
+      <summary>Programy na pasku: jak w Windows albo jak na Macu</summary>
+    </key>
+    <key name="pulpit-nowy" type="as">
+      <default>['&lt;Control&gt;&lt;Super&gt;d']</default>
+      <summary>Skrot nowego pulpitu (najwyzej trzy)</summary>
+    </key>
+    <key name="pulpit-zamknij" type="as">
+      <default>['&lt;Control&gt;&lt;Super&gt;F4']</default>
+      <summary>Skrot zamykania pulpitu</summary>
+    </key>
+    <key name="menu-systemu" type="as">
+      <default>['&lt;Super&gt;x']</default>
+      <summary>Skrot menu systemu (prawy przycisk na Starcie)</summary>
+    </key>
+    <key name="zadania" type="as">
+      <default>['&lt;Control&gt;&lt;Shift&gt;Escape']</default>
+      <summary>Skrot Menedzera zadan</summary>
+    </key>
+    <key name="nakladka" type="as">
+      <default>['&lt;Super&gt;g']</default>
+      <summary>Skrot nakladki do gier</summary>
+    </key>
+    <key name="nakladka-licznik" type="b">
+      <default>false</default>
+      <summary>Licznik FPS i obciazenia nad gra</summary>
+    </key>
+    <key name="start-kolumny" type="i">
+      <range min="0" max="9"/>
+      <default>0</default>
+      <summary>Liczba kolumn w menu Start (0: sama dobrana)</summary>
+    </key>
+    <key name="harmonogram" type="b">
+      <default>false</default>
+      <summary>Ciemny motyw tylko w nocy</summary>
+    </key>
+    <key name="harmonogram-od" type="i">
+      <range min="0" max="23"/>
+      <default>20</default>
+      <summary>Godzina wlaczenia ciemnego motywu</summary>
+    </key>
+    <key name="harmonogram-do" type="i">
+      <range min="0" max="23"/>
+      <default>7</default>
+      <summary>Godzina powrotu jasnego motywu</summary>
+    </key>
+    <key name="pokaz-slajdow" type="b">
+      <default>false</default>
+      <summary>Zmieniaj tapete co pewien czas</summary>
+    </key>
+    <key name="slajdy-minuty" type="i">
+      <range min="1" max="1440"/>
+      <default>30</default>
+      <summary>Co ile minut zmieniac tapete</summary>
+    </key>
+    <key name="slajdy-folder" type="s">
+      <default>''</default>
+      <summary>Folder ze zdjeciami do pokazu slajdow (pusty: tapety MistOS)</summary>
+    </key>
+    <key name="blokada-tlo" type="s">
+      <choices><choice value="krajobraz"/><choice value="tapeta"/><choice value="rozmyte"/></choices>
+      <default>'krajobraz'</default>
+      <summary>Tlo ekranu blokady</summary>
+    </key>
+    <key name="blokada-zegar" type="s">
+      <choices><choice value="gruby"/><choice value="cienki"/><choice value="maly"/><choice value="ukryty"/></choices>
+      <default>'gruby'</default>
+      <summary>Wyglad zegara na ekranie blokady</summary>
+    </key>
+    <key name="blokada-avatar" type="b">
+      <default>true</default>
+      <summary>Zdjecie konta na ekranie hasla</summary>
+    </key>
+    <key name="wlasne-motywy" type="s">
+      <default>'{}'</default>
+      <summary>Motywy zapisane przez uzytkownika (JSON)</summary>
+    </key>
+    <key name="szybkie-kolumny" type="i">
+      <range min="1" max="3"/>
+      <default>2</default>
+      <summary>Kolumny w szybkich ustawieniach</summary>
+    </key>
+    <key name="szybkie-podpisy" type="b">
+      <default>true</default>
+      <summary>Stan pod nazwami w szybkich ustawieniach</summary>
+    </key>
+    <key name="wersja-wygladu" type="i">
+      <default>0</default>
+      <summary>Do jakiej wersji wygladu przeniesiono ustawienia konta</summary>
+    </key>
+    <key name="steam-znaczek" type="b">
+      <default>true</default>
+      <summary>Znaczek Steam obok baterii</summary>
+    </key>
+    <key name="mistai" type="as">
+      <default>['&lt;Super&gt;i']</default>
+      <summary>Skrot otwierajacy MistAI z zaznaczonym tekstem</summary>
+    </key>
+  </schema>
+</schemalist>

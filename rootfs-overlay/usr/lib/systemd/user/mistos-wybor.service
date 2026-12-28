@@ -1,0 +1,10 @@
+[Unit]
+Description=Okno wyboru plikow MistOS
+After=graphical-session.target
+Requisite=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.impl.portal.desktop.mistos
+ExecStart=/usr/lib/mistos/wybor-plikow

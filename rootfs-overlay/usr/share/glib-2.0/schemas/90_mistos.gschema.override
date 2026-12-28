@@ -1,0 +1,76 @@
+# Sekcje ":ubuntu" sa konieczne - ubuntu-settings nadpisuje nimi wartosci ogolne.
+[org.gnome.desktop.background:ubuntu]
+picture-uri='file:///usr/share/backgrounds/mistos/0-klasyczna-jasna.jpg'
+picture-uri-dark='file:///usr/share/backgrounds/mistos/0-klasyczna-ciemna.jpg'
+
+[org.gnome.desktop.screensaver:ubuntu]
+picture-uri='file:///usr/share/backgrounds/mistos/0-klasyczna-ciemna.jpg'
+
+[org.gnome.desktop.interface:ubuntu]
+color-scheme='prefer-light'
+accent-color='slate'
+gtk-theme='Yaru-sage'
+icon-theme='MistOS-slate'
+font-name='Adwaita Sans 11'
+document-font-name='Adwaita Sans 11'
+
+[org.gnome.desktop.interface:GNOME-Greeter]
+accent-color='slate'
+icon-theme='MistOS-slate'
+color-scheme='prefer-dark'
+font-name='Adwaita Sans 11'
+
+[org.gnome.shell:GNOME-Greeter]
+enabled-extensions=['mistos-haslo@mistos.pl']
+
+[org.gnome.desktop.wm.preferences:ubuntu]
+button-layout='appmenu:minimize,maximize,close'
+num-workspaces=1
+
+[org.gnome.desktop.wm.keybindings:ubuntu]
+switch-to-workspace-left=['<Super>Page_Up','<Control><Alt>Left','<Control><Super>Left']
+switch-to-workspace-right=['<Super>Page_Down','<Control><Alt>Right','<Control><Super>Right']
+
+# kolko i palce w dol przewijaja w dol, tak samo dla myszy i plytki dotykowej
+[org.gnome.desktop.peripherals.mouse:ubuntu]
+natural-scroll=false
+
+[org.gnome.desktop.peripherals.touchpad:ubuntu]
+natural-scroll=false
+
+[org.gnome.mutter:ubuntu]
+# Xwayland konczy sie sam, gdy nie dziala zaden stary program (ok. 270 MB pamieci mniej)
+experimental-features=['scale-monitor-framebuffer', 'xwayland-native-scaling', 'autoclose-xwayland']
+auto-maximize=false
+dynamic-workspaces=false
+center-new-windows=true
+
+[org.gnome.shell:ubuntu]
+enabled-extensions=['mistos@mistos.pl', 'mistos-haslo@mistos.pl']
+favorite-apps=['mistos-instalator.desktop','org.gnome.Nautilus.desktop','mistos-web.desktop','mistos-sklep.desktop','org.gnome.Settings.desktop','mistos-ai.desktop']
+
+[org.gnome.shell.extensions.dash-to-dock:ubuntu]
+dock-position='BOTTOM'
+extend-height=true
+dock-fixed=true
+always-center-icons=true
+show-trash=false
+autohide=true
+show-apps-at-top=true
+show-show-apps-button=false
+transparency-mode='FIXED'
+background-opacity=0.86
+custom-background-color=true
+background-color='#f3f3f5'
+dash-max-icon-size=44
+running-indicator-style='DEFAULT'
+click-action='minimize-or-previews'
+show-mounts=false
+
+[com.ubuntu.login-screen]
+background-picture-uri='file:///usr/share/backgrounds/mistos/0-klasyczna-ciemna.jpg'
+background-size='cover'
+background-repeat='no-repeat'
+
+[org.gnome.login-screen]
+logo='/usr/share/pixmaps/mistos-logo.png'

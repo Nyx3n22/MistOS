@@ -1,0 +1,13 @@
+#!/bin/bash
+# Dociaga male programy, ktorych potrzebuje nowa wersja MistOS, a ktorych nie bylo w starej: podglad PDF, kody QR, czytanie na glos,
+# a w VirtualBox dopasowanie obrazu do okna. Aktualizacja z pliku .deb nie pobierze ich sama, gdy system nie ma jeszcze list pakietow.
+Z=/var/lib/mistos-skladniki; export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a LC_ALL=C.UTF-8
+P=(poppler-utils qrencode speech-dispatcher speech-dispatcher-espeak-ng); [ "$(systemd-detect-virt 2>/dev/null)" != oracle ] || P+=(virtualbox-guest-utils virtualbox-guest-x11)
+brak() { for p in "${P[@]}"; do [ "$(dpkg-query -W -f '${db:Status-Status}' "$p" 2>/dev/null)" = installed ] || echo "$p"; done; }
+mapfile -t B < <(brak)
+if [ ${#B[@]} -gt 0 ]; then
+    apt-get -qq -o DPkg::Lock::Timeout=300 -o Acquire::Retries=3 update || exit 1
+    apt-get -y -qq -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install "${B[@]}" || exit 1
+    systemctl restart --no-block mistos-virtualbox.service || true
+fi
+rm -f "$Z"; systemctl stop --no-block mistos-skladniki.timer || true

@@ -1,0 +1,6 @@
+[Unit]
+Description=MistAI: praca modeli dostaje tylko wolny procesor, pulpit i programy maja zawsze pierwszenstwo
+
+[Slice]
+CPUWeight=idle
+IOWeight=10

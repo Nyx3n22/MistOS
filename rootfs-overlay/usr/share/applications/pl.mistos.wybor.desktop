@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Wybór plików
+Name[en]=File chooser
+Icon=org.gnome.Nautilus
+Exec=/usr/lib/mistos/wybor-plikow
+NoDisplay=true
+StartupWMClass=pl.mistos.wybor

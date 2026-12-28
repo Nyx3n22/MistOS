@@ -1,0 +1,136 @@
+#!/bin/bash
+# Konfiguracja MistOS: wykonywana przy budowaniu obrazu i po kazdej aktualizacji pakietu.
+set -e
+[ "$1" = configure ] || exit 0
+WERSJA="@WERSJA@"
+
+# --- nazwa systemu (dpkg-divert: aktualizacje Ubuntu jej nie nadpisza)
+dpkg-divert --package mistos-system --quiet --rename --add /usr/lib/os-release
+cat > /usr/lib/os-release <<OS
+PRETTY_NAME="MistOS $WERSJA"
+NAME="MistOS"
+VERSION_ID="$WERSJA"
+VERSION="$WERSJA"
+ID=mistos
+ID_LIKE="ubuntu debian"
+UBUNTU_CODENAME=resolute
+VERSION_CODENAME=resolute
+OS
+printf 'MistOS %s \\n \\l\n' "$WERSJA" > /etc/issue
+sed -i "s/^DISTRIB_DESCRIPTION=.*/DISTRIB_DESCRIPTION=\"MistOS $WERSJA\"/" /etc/lsb-release
+chmod -f -x /etc/update-motd.d/10-help-text /etc/update-motd.d/50-motd-news || true
+
+# --- jezyki z listy MistOS
+nowe=0
+while read -r j; do
+    if ! grep -qxF "$j.UTF-8 UTF-8" /etc/locale.gen; then echo "$j.UTF-8 UTF-8" >> /etc/locale.gen; nowe=1; fi
+done < <(PYTHONDONTWRITEBYTECODE=1 python3 /usr/share/mistos/jezyki.py)
+[ $nowe = 0 ] || locale-gen --keep-existing
+
+# --- wyglad
+LOGO=/usr/share/icons/Yaru/scalable/actions/view-app-grid-ubuntu-symbolic.svg
+dpkg-divert --package mistos-system --quiet --rename --add $LOGO
+cp /usr/share/pixmaps/mistos-symbolic.svg $LOGO
+gtk-update-icon-cache -q -f /usr/share/icons/Yaru || true
+glib-compile-schemas /usr/share/glib-2.0/schemas
+/usr/share/mistos/menu-pulpitu.py || true
+# sprzatanie po wersji 0.2: trzy kolorowe kropki zamiast przyciskow okna (nowe i istniejace konta)
+for k in /etc/skel /home/*; do
+    [ -d "$k/.config" ] || continue
+    XDG_CONFIG_HOME="$k/.config" PYTHONDONTWRITEBYTECODE=1 runuser -u "$(stat -c %U "$k")" -- python3 -c 'import sys; sys.path.insert(0, "/usr/share/mistos"); import ustawienia; ustawienia.usun_kolorowe_przyciski()' || true
+done
+
+# --- Ustawienia MistOS zamiast okna GNOME (nazwy w jezykach systemu biora sie z oryginalu)
+L=/usr/local/share/applications
+mkdir -p $L
+przekieruj() {  # plik polecenie ikona
+    [ -e "/usr/share/applications/$1" ] || return 0
+    sed -e "s|^Exec=.*|Exec=$2|; s|^DBusActivatable=.*|DBusActivatable=false|; s|^Icon=.*|Icon=$3|; /^StartupWMClass=/d" \
+        -e "0,/^\[Desktop Entry\]/s|^\[Desktop Entry\]|[Desktop Entry]\nStartupWMClass=pl.mistos.ustawienia|" "/usr/share/applications/$1" > "$L/$1"
+}
+przekieruj org.gnome.Settings.desktop mistos-ustawienia org.gnome.Settings
+przekieruj gnome-background-panel.desktop "mistos-ustawienia personalizacja" mistos-personalizacja
+przekieruj gnome-ubuntu-panel.desktop "mistos-ustawienia personalizacja" mistos-personalizacja
+przekieruj gnome-region-panel.desktop "mistos-ustawienia jezyk" preferences-desktop-locale
+# panele GNOME (otwierane np. z szybkich ustawien i wyszukiwarki) prowadza do tego samego okna Ustawien
+while read -r p s i; do przekieruj "gnome-$p-panel.desktop" "mistos-ustawienia $s" "$i"; done <<PAN
+wifi siec preferences-system-network
+network siec preferences-system-network
+bluetooth bluetooth mistos-bluetooth
+display ekran mistos-ekran
+sound dzwiek mistos-dzwiek
+power zasilanie mistos-zasilanie
+notifications powiadomienia mistos-powiadomienia
+applications programy mistos-sklep
+mouse mysz mistos-mysz
+keyboard klawiatura mistos-klawiatura
+privacy prywatnosc mistos-ochrona
+universal-access ulatwienia mistos-ulatwienia
+printers drukarki mistos-drukarki
+system system org.gnome.Settings
+about system org.gnome.Settings
+datetime system org.gnome.Settings
+PAN
+[ ! -e /usr/share/applications/steam.desktop ] || sed 's/^Name=.*/Name=Steam/; /^Name\[/d' /usr/share/applications/steam.desktop > $L/steam.desktop
+# techniczne narzedzia nie zasmiecaja listy programow
+[ ! -e /usr/share/applications/org.gnome.Epiphany.desktop ] && rm -f $L/org.gnome.Epiphany.desktop && EP= || EP=org.gnome.Epiphany   # stara przegladarka na aktualizowanych komputerach
+for d in org.gnome.Terminal org.gnome.Terminal.Preferences org.gnome.Software org.gnome.SystemMonitor gnome-system-monitor-kde $EP python3.14 im-config gnome-language-selector nm-connection-editor org.freedesktop.IBus.Setup calamares; do
+    printf '[Desktop Entry]\nType=Application\nName=%s\nExec=true\nIcon=mistos-instalator\nNoDisplay=true\n' "$d" > "$L/$d.desktop"
+done
+
+# --- zwykly Terminal: ograniczone sudo (pelne daje Terminal (Administrator)); zakladane raz, wiec usuniecie pliku jest trwale
+S=/etc/sudoers.d/zz-mistos
+if [ ! -e /var/lib/mistos-sudo ]; then
+    install -m 0440 /usr/share/mistos/sudoers-zwykle $S.nowy
+    if visudo -cf $S.nowy >/dev/null 2>&1; then mv $S.nowy $S; touch /var/lib/mistos-sudo; else rm -f $S.nowy; fi
+fi
+# programy tekstowe (Terminal=true) otwieraja sie w Terminalu MistOS
+[ -e /usr/bin/xdg-terminal-exec ] || { printf '#!/bin/sh\nexec mistos-terminal -e "$@"\n' > /usr/local/bin/xdg-terminal-exec; chmod 755 /usr/local/bin/xdg-terminal-exec; }
+printf 'mistos-terminal.desktop\n' > /etc/xdg/xdg-terminals.list
+
+# --- kanal aktualizacji MistOS (plik zrodla powstaje tylko wtedy, gdy wydawca podal adres i klucz)
+if [ -s /usr/share/keyrings/mistos.gpg ] && [ -s /usr/share/mistos/kanal ]; then
+    printf 'Types: deb\nURIs: %s\nSuites: ./\nSigned-By: /usr/share/keyrings/mistos.gpg\n' "$(cat /usr/share/mistos/kanal)" > /etc/apt/sources.list.d/mistos.sources
+fi
+
+# --- szybszy start i mniej pamieci. Gotowy kod bajtowy: bez niego kazde okno kompiluje sie od nowa
+python3 -m compileall -q /usr/share/mistos >/dev/null 2>&1 || true
+mkdir -p /etc/mistos
+# przypomnienia kalendarza dla programu, ktorego tu nie ma (46 MB pamieci)
+A=/etc/xdg/autostart/org.gnome.Evolution-alarm-notify.desktop
+dpkg-divert --package mistos-system --quiet --rename --divert $A.wylaczone --add $A
+# japonska klawiatura Mozc sama dopisywala sie kazdemu i uruchamiala przy starcie IBus oraz Xwayland (ok. 270 MB pamieci); kto jej chce, dodaje ja w Ustawieniach
+for A in /etc/xdg/autostart/ibus-mozc-gnome-initial-setup.desktop /etc/xdg/autostart/ibus-mozc-launch-xwayland.desktop; do
+    dpkg-divert --package mistos-system --quiet --rename --divert "$A.wylaczone" --add "$A"
+done
+systemctl disable --now whoopsie.path whoopsie.service >/dev/null 2>&1 || true; systemctl mask whoopsie.path whoopsie.service >/dev/null 2>&1 || true   # raporty o bledach nie sa nigdzie wysylane
+if [ ! -e /var/lib/mistos-uslugi ]; then   # raz: pozniejsze zmiany administratora zostaja
+    systemctl disable networkd-dispatcher.service unattended-upgrades.service clamav-freshclam.service >/dev/null 2>&1 || true
+    systemctl enable clamav-freshclam-once.timer >/dev/null 2>&1 || true
+    [ ! -e /etc/clamav/freshclam.conf ] || sed -i 's/^TestDatabases yes/TestDatabases no/' /etc/clamav/freshclam.conf   # probne wczytanie bazy bierze ponad 1 GB pamieci; podpis i tak jest sprawdzany
+    touch /var/lib/mistos-uslugi
+fi
+systemctl enable mistos-wydajnosc.service mistos-miejsce.service mistos-ekran.service >/dev/null 2>&1 || true
+# VirtualBox: obraz na cale okno; dziala tylko w maszynie VirtualBox (warunek w usludze)
+systemctl mask virtualbox-guest-utils.service >/dev/null 2>&1 || true
+systemctl enable mistos-virtualbox.service >/dev/null 2>&1 || true
+[ ! -d /run/systemd/system ] || { systemctl daemon-reload; systemctl restart --no-block mistos-virtualbox.service; } >/dev/null 2>&1 || true
+
+# --- brakujace skladniki nowej wersji: usluga pobiera je, gdy jest internet
+touch /var/lib/mistos-skladniki
+systemctl enable mistos-skladniki.timer >/dev/null 2>&1 || true
+[ ! -d /run/systemd/system ] || systemctl restart --no-block mistos-skladniki.timer >/dev/null 2>&1 || true
+
+# --- uslugi i ekran startowy
+systemctl enable mistos-flathub.service >/dev/null 2>&1 || true
+systemctl --global enable mistos-aktualizacje.timer >/dev/null 2>&1 || true
+T=/usr/share/plymouth/themes
+/usr/lib/mistos/ekran-jezyk || true
+suma=$(cat $T/mistos/* /etc/initramfs-tools/scripts/local-premount/btrfs | sha256sum)
+if [ "$suma" != "$(cat /var/lib/mistos-ekran 2>/dev/null)" ]; then
+    update-alternatives --install $T/default.plymouth default.plymouth $T/mistos/mistos.plymouth 200
+    update-alternatives --set default.plymouth $T/mistos/mistos.plymouth
+    update-initramfs -u
+    echo "$suma" > /var/lib/mistos-ekran
+fi
+exit 0

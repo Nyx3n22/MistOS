@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<defs><linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9ebef"/></linearGradient><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b98af5"/><stop offset="1" stop-color="#7a4de0"/></linearGradient></defs>
+<path d="M16.500 5h20.700a4 4 0 0 1 2.830 1.170l11.300 11.300A4 4 0 0 1 52.500 20.300V53.500a5.500 5.500 0 0 1-5.500 5.500h-30.500a5.500 5.500 0 0 1-5.500-5.500v-43A5.500 5.500 0 0 1 16.500 5z" fill="url(#k)" stroke="#000" stroke-opacity=".14"/>
+<path d="M38 5.200v10.300a4.500 4.500 0 0 0 4.500 4.500h9.900" fill="#d5d9e0"/>
+<rect x="16" y="26" width="31.500" height="26.500" rx="6.500" fill="url(#p)"/><path fill="#ffffff" d="M24.03 42.61V39.59Q24.4 39.13 24.77 38.68Q25.15 38.22 25.52 37.77Q25.9 37.31 26.27 36.86L28.84 33.78H31.75L27.14 39.18H26.94ZM22.25 44.72V33.78H24.7V36.64V39.5V40.67V44.72ZM29.07 44.72 25.95 39.9 27.42 38.04 31.88 44.72ZM32.27 35.87V33.78H41.25V35.87H37.98V44.72H35.54V35.87Z"/></svg>

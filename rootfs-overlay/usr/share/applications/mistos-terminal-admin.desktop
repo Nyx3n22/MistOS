@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal (Administrator)
+Name[pl]=Terminal (Administrator)
+Comment=Full administrator rights
+Comment[pl]=Pełne uprawnienia administratora
+Exec=mistos-terminal --admin
+Icon=mistos-terminal-admin
+Categories=System;TerminalEmulator;
+StartupWMClass=pl.mistos.terminal.admin
+Keywords=terminal;shell;console;konsola;cmd;powershell;admin;python;

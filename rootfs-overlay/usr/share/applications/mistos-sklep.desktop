@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=MistStore
+Comment=Get apps and games
+Comment[pl]=Programy i gry
+Exec=mistos-ustawienia sklep
+Icon=mistos-sklep
+Categories=System;PackageManager;
+StartupWMClass=pl.mistos.sklep
+Keywords=store;software;apps;games;install;sklep;oprogramowanie;programy;gry;instalacja;

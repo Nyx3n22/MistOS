@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="text/x-typescript">
+    <comment>TypeScript</comment>
+    <comment xml:lang="pl">Kod TypeScript</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.ts" weight="80"/>
+    <glob pattern="*.mts" weight="80"/>
+    <glob pattern="*.cts" weight="80"/>
+  </mime-type>
+  <mime-type type="text/x-tsx">
+    <comment>TypeScript with JSX</comment>
+    <comment xml:lang="pl">Kod TypeScript z JSX</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.tsx" weight="80"/>
+  </mime-type>
+  <mime-type type="text/x-jsx">
+    <comment>JavaScript with JSX</comment>
+    <comment xml:lang="pl">Kod JavaScript z JSX</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.jsx" weight="80"/>
+  </mime-type>
+  <mime-type type="text/x-luau">
+    <comment>Luau script</comment>
+    <comment xml:lang="pl">Skrypt Luau (Roblox)</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.luau" weight="80"/>
+  </mime-type>
+  <mime-type type="text/x-swift">
+    <comment>Swift source</comment>
+    <comment xml:lang="pl">Kod Swift</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.swift" weight="80"/>
+  </mime-type>
+  <mime-type type="text/x-vue">
+    <comment>Vue component</comment>
+    <comment xml:lang="pl">Składnik Vue</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.vue" weight="80"/>
+  </mime-type>
+  <mime-type type="text/x-svelte">
+    <comment>Svelte component</comment>
+    <comment xml:lang="pl">Składnik Svelte</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.svelte" weight="80"/>
+  </mime-type>
+  <mime-type type="text/x-r">
+    <comment>R script</comment>
+    <comment xml:lang="pl">Skrypt R</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.r" weight="80"/>
+    <glob pattern="*.R" weight="80"/>
+  </mime-type>
+  <mime-type type="text/x-asm">
+    <comment>Assembly source</comment>
+    <comment xml:lang="pl">Kod asemblera</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.asm" weight="80"/>
+    <glob pattern="*.s" weight="80"/>
+    <glob pattern="*.S" weight="80"/>
+    <glob pattern="*.nasm" weight="80"/>
+  </mime-type>
+  <mime-type type="text/x-zig">
+    <comment>Zig source</comment>
+    <comment xml:lang="pl">Kod Zig</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.zig" weight="80"/>
+  </mime-type>
+  <mime-type type="text/x-config">
+    <comment>Settings file</comment>
+    <comment xml:lang="pl">Plik ustawień</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.ini" weight="80"/>
+    <glob pattern="*.cfg" weight="80"/>
+    <glob pattern="*.conf" weight="80"/>
+    <glob pattern="*.env" weight="80"/>
+    <glob pattern=".env" weight="80"/>
+    <glob pattern="*.properties" weight="80"/>
+    <glob pattern=".editorconfig" weight="80"/>
+  </mime-type>
+  <mime-type type="text/x-dockerfile">
+    <comment>Dockerfile</comment>
+    <comment xml:lang="pl">Plik Dockera</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="Dockerfile" weight="80"/>
+    <glob pattern="*.dockerfile" weight="80"/>
+    <glob pattern="Containerfile" weight="80"/>
+  </mime-type>
+  <mime-type type="text/x-vb">
+    <comment>Visual Basic source</comment>
+    <comment xml:lang="pl">Kod Visual Basic</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.vb" weight="80"/>
+    <glob pattern="*.vbs" weight="80"/>
+  </mime-type>
+  <mime-type type="text/x-git">
+    <comment>Git settings</comment>
+    <comment xml:lang="pl">Ustawienia Git</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern=".gitignore" weight="80"/>
+    <glob pattern=".gitattributes" weight="80"/>
+    <glob pattern=".gitmodules" weight="80"/>
+  </mime-type>
+  <mime-type type="text/x-lock">
+    <comment>Lock file</comment>
+    <comment xml:lang="pl">Lista wersji bibliotek</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.lock" weight="80"/>
+  </mime-type>
+  <mime-type type="text/x-structured-text">
+    <comment>PLC program</comment>
+    <comment xml:lang="pl">Program sterownika PLC</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.st" weight="80"/>
+    <glob pattern="*.scl" weight="80"/>
+  </mime-type>
+  <mime-type type="application/x-roblox-place">
+    <comment>Roblox place</comment>
+    <comment xml:lang="pl">Gra Roblox Studio</comment>
+    <glob pattern="*.rbxl" weight="80"/>
+    <glob pattern="*.rbxlx" weight="80"/>
+    <glob pattern="*.rbxm" weight="80"/>
+    <glob pattern="*.rbxmx" weight="80"/>
+  </mime-type>
+</mime-info>

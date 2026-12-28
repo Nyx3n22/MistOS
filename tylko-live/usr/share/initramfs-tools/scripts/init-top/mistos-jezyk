@@ -1,0 +1,8 @@
+#!/bin/sh
+# Nosnik instalacyjny: napisy na ekranie ladowania w jezyku wybranym w menu startowym (locale= z linii polecen jadra).
+[ "$1" = prereqs ] && exit 0
+M=/usr/share/plymouth/themes/mistos/mistos.script
+read -r c < /proc/cmdline
+case " $c " in *locale=pl*) j=1;; *locale=*) j=0;; *) exit 0;; esac
+[ -f $M ] && sed -i "s/^polski = [01];\$/polski = $j;/" $M
+exit 0

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=MistFoto
+GenericName=Photos
+GenericName[pl]=Zdjęcia
+Comment=View and edit photos
+Comment[pl]=Przeglądaj i edytuj zdjęcia
+Exec=mistos-foto %U
+Icon=mistos-foto
+Categories=Graphics;Photography;Viewer;
+StartupWMClass=pl.mistos.foto
+Keywords=photo;image;picture;edit;crop;paint;zdjęcia;obraz;edycja;kadrowanie;paint;foto;
+MimeType=image/png;image/jpeg;image/webp;image/gif;image/bmp;image/tiff;image/avif;image/heif;image/heic;image/svg+xml;image/x-icon;image/vnd.microsoft.icon;image/jxl;image/qoi;image/x-tga;image/x-portable-pixmap;image/x-portable-graymap;image/x-adobe-dng;image/x-canon-cr2;image/x-nikon-nef;image/x-sony-arw;

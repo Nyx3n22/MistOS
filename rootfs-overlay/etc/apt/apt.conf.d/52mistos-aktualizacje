@@ -1,0 +1,5 @@
+// Automatyczne poprawki bezpieczenstwa z repozytorium Ubuntu
+// (domyslna regula szuka repozytorium o nazwie systemu, czyli "MistOS", ktore nie istnieje).
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+Unattended-Upgrade::Origins-Pattern { "origin=Ubuntu,archive=resolute-security"; };

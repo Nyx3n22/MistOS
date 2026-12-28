@@ -1,0 +1,10 @@
+#!/usr/bin/python3 -I
+"""Ekran logowania: zapisuje sama nazwe tapety MistOS albo to, czy fale plyna (uruchamiane przez pkexec z Ustawien)."""
+import os, re, sys
+n = sys.argv[1] if len(sys.argv) == 2 else ""
+if n in ("fale-tak", "fale-nie"): p, n = "/etc/mistos/logowanie-fale", n[5:]
+elif not re.fullmatch(r"[0-9a-z-]{1,40}", n) or not os.path.exists(f"/usr/share/backgrounds/mistos/{n}.jpg"): sys.exit("zla nazwa tapety")
+else: p = "/etc/mistos/logowanie"
+os.makedirs("/etc/mistos", exist_ok=True)
+with open(p, "w") as f: f.write(n + "\n")
+os.chmod(p, 0o644)

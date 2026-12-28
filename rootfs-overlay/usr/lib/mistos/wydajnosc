@@ -1,0 +1,44 @@
+#!/bin/sh
+# Dopasowanie systemu do sprzetu, przy kazdym starcie (mistos-wydajnosc.service).
+#  - zram: skompresowana pamiec wymiany w RAM, zeby 2-4 GB wystarczaly na wiecej programow
+#  - ochrona przed zawieszeniem, gdy pamieci zabraknie
+#  - tryb lekki: na slabym komputerze (albo gdy wybrano go w Ustawieniach) mniej uslug w tle i prostsze efekty
+# Tryb: /etc/mistos/tryb-lekki = auto | tak | nie.   Uzycie: wydajnosc start | stan
+K=/run/mistos
+ram=$(awk '/^MemTotal/ {print int($2/1024)}' /proc/meminfo); rdzenie=$(nproc)
+tryb=$(cat /etc/mistos/tryb-lekki 2>/dev/null); [ -n "$tryb" ] || tryb=auto
+lekko=0
+case $tryb in
+    tak) lekko=1 ;;
+    nie) ;;
+    *) if [ "$ram" -lt 2700 ] || [ "$rdzenie" -lt 2 ]; then lekko=1; fi ;;
+esac
+if [ "$1" = stan ]; then echo "ram=$ram rdzenie=$rdzenie tryb=$tryb lekko=$lekko"; exit 0; fi
+
+mkdir -p $K; echo $lekko > $K/lekko; chmod 755 $K; chmod 644 $K/lekko
+pisz() { [ -w "$2" ] && echo "$1" > "$2" 2>/dev/null; }
+
+# --- zram: przy malej pamieci 1,5 raza tyle co RAM, dalej polowa, najwyzej 8 GB
+if ! grep -q zram /proc/swaps && modprobe zram num_devices=1 2>/dev/null; then
+    if [ "$ram" -lt 4500 ]; then ile=$((ram * 3 / 2)); else ile=$((ram / 2)); fi
+    [ $ile -le 8192 ] || ile=8192
+    [ "$rdzenie" -le 2 ] && alg=lz4 || alg=zstd     # lz4 kompresuje slabiej, ale na slabym procesorze jest kilka razy szybszy
+    pisz "$alg" /sys/block/zram0/comp_algorithm
+    if echo "${ile}M" > /sys/block/zram0/disksize 2>/dev/null && mkswap -L mistos-zram /dev/zram0 >/dev/null 2>&1; then swapon -p 100 /dev/zram0; fi
+fi
+if grep -q zram /proc/swaps; then pisz 150 /proc/sys/vm/swappiness; pisz 0 /proc/sys/vm/page-cluster; pisz 125 /proc/sys/vm/watermark_scale_factor; fi
+
+# --- pamiec: programy uzywane w ostatniej sekundzie nie sa z niej wyrzucane; zamiast godzinnego "mielenia" system zamyka najciezszy program
+pisz y /sys/kernel/mm/lru_gen/enabled
+pisz 1000 /sys/kernel/mm/lru_gen/min_ttl_ms
+if [ "$ram" -lt 4500 ]; then   # mniejsze porcje zapisu na dysk: kopiowanie duzego pliku nie zatrzymuje pulpitu
+    pisz 134217728 /proc/sys/vm/dirty_bytes; pisz 33554432 /proc/sys/vm/dirty_background_bytes
+fi
+
+# --- tryb lekki: bez indeksowania plikow i kalendarza w tle (znika po wylaczeniu trybu i restarcie)
+U=/run/systemd/user
+if [ $lekko = 1 ]; then
+    mkdir -p $U
+    for u in localsearch-3 localsearch-control-3 localsearch-writeback-3 evolution-source-registry evolution-calendar-factory evolution-addressbook-factory; do ln -sf /dev/null $U/$u.service; done
+fi
+exit 0

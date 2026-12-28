@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Properties
+Name[pl]=Właściwości
+Exec=mistos-plik wlasciwosci %F
+Icon=dialog-information
+NoDisplay=true
+StartupWMClass=pl.mistos.wlasciwosci

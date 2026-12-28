@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install MistOS
+Name[pl]=Zainstaluj MistOS
+Exec=/usr/bin/mistos-instalator
+Icon=mistos-instalator
+Categories=System;
+StartupWMClass=pl.mistos.instalator

@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>MistOS</vendor>
+  <action id="pl.mistos.aktualizacje.sprawdz">
+    <description>Check for updates</description>
+    <description xml:lang="pl">Sprawdzanie aktualizacji</description>
+    <message>Authentication is required to check for updates</message>
+    <message xml:lang="pl">Potwierdź sprawdzenie aktualizacji</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>yes</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/sbin/mistos-aktualizuj</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">sprawdz</annotate>
+  </action>
+  <action id="pl.mistos.aktualizacje.instaluj">
+    <description>Install updates</description>
+    <description xml:lang="pl">Instalowanie aktualizacji</description>
+    <message>Authentication is required to install updates</message>
+    <message xml:lang="pl">Potwierdź instalację aktualizacji</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/sbin/mistos-aktualizuj</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">instaluj</annotate>
+  </action>
+  <action id="pl.mistos.aktualizacje.plik">
+    <description>Install updates</description>
+    <description xml:lang="pl">Instalowanie aktualizacji</description>
+    <message>Authentication is required to install updates</message>
+    <message xml:lang="pl">Potwierdź aktualizację MistOS z pliku</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/sbin/mistos-aktualizuj</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">plik</annotate>
+  </action>
+  <action id="pl.mistos.antywirus.baza">
+    <description>Update the virus database</description>
+    <description xml:lang="pl">Aktualizacja bazy wirusów</description>
+    <message>Authentication is required to update the virus database</message>
+    <message xml:lang="pl">Potwierdź aktualizację bazy wirusów</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>yes</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/sbin/mistos-antywirus-baza</annotate>
+  </action>
+  <action id="pl.mistos.sterowniki.nvidia">
+    <description>Install the NVIDIA driver</description>
+    <description xml:lang="pl">Instalacja sterownika NVIDIA</description>
+    <message>Authentication is required to install the driver</message>
+    <message xml:lang="pl">Potwierdź instalację sterownika</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/sbin/mistos-nvidia</annotate>
+  </action>
+  <action id="pl.mistos.plik">
+    <description>Install a program from a file</description>
+    <description xml:lang="pl">Instalacja programu z pliku</description>
+    <message>Enter your password to install a program from the downloaded file. Do it only if you trust the file.</message>
+    <message xml:lang="pl">Podaj hasło, aby zainstalować program z pobranego pliku. Zrób to tylko, jeśli ufasz temu plikowi.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/mistos/plik-root</annotate>
+  </action>
+  <action id="pl.mistos.terminal.admin">
+    <description>Open the Administrator terminal</description>
+    <description xml:lang="pl">Terminal (Administrator)</description>
+    <message>Enter your password to open a terminal with full administrator rights</message>
+    <message xml:lang="pl">Podaj hasło, aby otworzyć Terminal z pełnymi uprawnieniami administratora</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/mistos/terminal-root</annotate>
+  </action>
+  <action id="pl.mistos.jako-admin">
+    <description>Run a program as administrator</description>
+    <description xml:lang="pl">Uruchomienie programu jako administrator</description>
+    <message>Authentication is required to run this program as administrator. Enter your password only if you trust it.</message>
+    <message xml:lang="pl">Program dostanie pełny dostęp do systemu. Podaj hasło, tylko jeśli mu ufasz.</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/mistos/jako-admin</annotate>
+  </action>
+  <action id="pl.mistos.terminal.programy">
+    <description>Install, remove or update software</description>
+    <description xml:lang="pl">Instalowanie, usuwanie i aktualizacja programów</description>
+    <message>Enter your password to change installed software</message>
+    <message xml:lang="pl">Podaj hasło, aby zmienić zainstalowane programy</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/mistos/mist-root</annotate>
+  </action>
+  <action id="pl.mistos.logowanie">
+    <description>Enter your password to change the login screen for all accounts</description>
+    <description xml:lang="pl">Podaj hasło, aby zmienić ekran logowania dla wszystkich kont</description>
+    <message>Enter your password to change the login screen for all accounts</message>
+    <message xml:lang="pl">Podaj hasło, aby zmienić ekran logowania dla wszystkich kont</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/mistos/logowanie-root</annotate>
+  </action>
+  <action id="pl.mistos.ochrona">
+    <description>Enter your password to change protection settings</description>
+    <description xml:lang="pl">Podaj hasło, aby zmienić ustawienia ochrony</description>
+    <message>Enter your password to change protection settings</message>
+    <message xml:lang="pl">Podaj hasło, aby zmienić ustawienia ochrony</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/mistos/ochrona-root</annotate>
+  </action>
+  <action id="pl.mistos.wydajnosc">
+    <description>Enter your password to change the performance mode</description>
+    <description xml:lang="pl">Podaj hasło, aby zmienić tryb wydajności</description>
+    <message>Enter your password to change the performance mode</message>
+    <message xml:lang="pl">Podaj hasło, aby zmienić tryb wydajności</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/mistos/wydajnosc-root</annotate>
+  </action>
+  <action id="pl.mistos.plik.zablokuj">
+    <description>Lock a file</description>
+    <description xml:lang="pl">Blokowanie pliku</description>
+    <message>Enter your password to lock this file against changes and deletion</message>
+    <message xml:lang="pl">Podaj hasło, aby zablokować zmiany i usuwanie tego pliku</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/mistos/plik-prawa</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">zablokuj</annotate>
+  </action>
+  <action id="pl.mistos.plik.odblokuj">
+    <description>Unlock a file</description>
+    <description xml:lang="pl">Odblokowanie pliku</description>
+    <message>Enter your password to unlock this file</message>
+    <message xml:lang="pl">Podaj hasło, aby odblokować ten plik</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/mistos/plik-prawa</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">odblokuj</annotate>
+  </action>
+  <action id="pl.mistos.plik.przejmij">
+    <description>Take ownership of a file</description>
+    <description xml:lang="pl">Przejęcie pliku na własność</description>
+    <message>Enter your password to become the owner of this file</message>
+    <message xml:lang="pl">Podaj hasło, aby zostać właścicielem tego pliku</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/mistos/plik-prawa</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">przejmij</annotate>
+  </action>
+  <action id="pl.mistos.plik.port">
+    <description>Share a folder on the local network</description>
+    <description xml:lang="pl">Udostępnianie w sieci</description>
+    <message>Enter your password to let computers in your network download this folder</message>
+    <message xml:lang="pl">Podaj hasło, aby komputery w Twojej sieci mogły pobierać ten folder</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/mistos/plik-prawa</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">port</annotate>
+  </action>
+</policyconfig>

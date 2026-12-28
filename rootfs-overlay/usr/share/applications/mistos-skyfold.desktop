@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Skyfold
+GenericName=Cloud drive
+GenericName[pl]=Dysk w chmurze
+Comment=Your files on every computer
+Comment[pl]=Twoje pliki na każdym komputerze
+Exec=mistos-skyfold folder
+Icon=mistos-skyfold
+Categories=Network;FileTransfer;Utility;
+Keywords=cloud;drive;sync;backup;onedrive;icloud;dropbox;nextcloud;chmura;dysk;kopia;synchronizacja;
+Actions=ustawienia;
+
+[Desktop Action ustawienia]
+Name=Settings
+Name[pl]=Ustawienia
+Exec=mistos-ustawienia skyfold

@@ -1,0 +1,23 @@
+[Unit]
+Description=MistOS: dostosowanie systemu uruchomionego z nosnika
+ConditionPathExists=/cdrom/casper
+DefaultDependencies=no
+After=local-fs.target systemd-sysctl.service
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Z nosnika AppArmor nie laduje profili, a jadro i tak blokuje wtedy piaskownice programow (bwrap: Permission denied).
+# Bez niej nie instaluja sie i nie uruchamiaja programy z Flathub. Zainstalowany system zachowuje pelna ochrone.
+ExecStart=/usr/sbin/sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0
+# Po instalacji uruchom ponownie od razu, bez niewidocznej prosby o wyjecie plyty
+ExecStart=/usr/bin/touch /run/casper-no-prompt
+# Napis przy wylaczaniu w jezyku wybranym w menu startowym
+ExecStart=-/usr/lib/mistos/ekran-jezyk
+
+# Instalator na nosniku korzysta ze zwyklego sudo; ograniczenie dotyczy dopiero zainstalowanego systemu
+ExecStart=/usr/bin/rm -f /etc/sudoers.d/zz-mistos
+
+[Install]
+WantedBy=graphical.target

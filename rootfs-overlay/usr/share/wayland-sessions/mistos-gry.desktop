@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=MistOS - tryb gier
+Comment=Steam na pelnym ekranie
+Exec=/usr/bin/mistos-gry
+Type=Application
+DesktopNames=gamescope

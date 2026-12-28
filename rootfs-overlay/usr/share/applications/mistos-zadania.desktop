@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Name=Task Manager
+Name[pl]=Menedżer zadań
+Name[de]=Task-Manager
+Name[es]=Administrador de tareas
+Name[fr]=Gestionnaire des tâches
+Name[it]=Gestione attività
+Name[pt]=Gerenciador de tarefas
+Name[uk]=Диспетчер завдань
+Name[cs]=Správce úloh
+Name[sk]=Správca úloh
+Comment=Processes, performance and startup programs
+Comment[pl]=Procesy, wydajność i programy przy starcie
+Exec=mistos-zadania
+Icon=mistos-zadania
+Categories=System;Monitor;
+StartupWMClass=pl.mistos.zadania
+Keywords=task;process;kill;cpu;memory;monitor;zadania;procesy;procesor;pamięć;menadżer;menedżer;wydajność;autostart;zakończ;

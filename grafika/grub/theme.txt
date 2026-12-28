@@ -1,0 +1,28 @@
+title-text: ""
+# po wyborze pozycji caly ekran zajmuje ladowanie.png (te same fale, co na ekranie ladowania systemu)
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
+desktop-image: "background.png"
+desktop-image-scale-method: "crop"
++ image { top = 9% left = 50%-190 width = 380 height = 94 file = "logo.png" }
++ boot_menu {
+  left = 50%-330
+  width = 660
+  top = 30%
+  height = 54%
+  item_font = "Ubuntu Sans Regular 22"
+  item_color = "#e6e6ea"
+  selected_item_color = "#161618"
+  item_height = 38
+  item_padding = 10
+  item_spacing = 26
+  item_icon_space = 18
+  icon_width = 32
+  icon_height = 32
+  menu_pixmap_style = "menu_*.png"
+  selected_item_pixmap_style = "wybor_*.png"
+}
++ label { top = 90% left = 0 width = 100% align = "center" id = "__timeout__" text = "Start: %d s" color = "#b4b4ba" font = "Ubuntu Sans Regular 22" }

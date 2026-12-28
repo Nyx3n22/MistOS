@@ -1,0 +1,3 @@
+#!/bin/sh
+# Pokazuje albo chowa nakladke do gier (to samo co Super+G)
+exec gdbus call --session --dest org.gnome.Shell --object-path /pl/mistos/Nakladka --method pl.mistos.Nakladka.Przelacz >/dev/null

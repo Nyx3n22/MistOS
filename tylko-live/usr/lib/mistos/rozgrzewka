@@ -1,0 +1,11 @@
+#!/bin/sh
+# Czytanie z obrazu ISO jest wolne. Zanim uzytkownik otworzy pierwszy program, wczytujemy do pamieci to, czego uzywa wiekszosc okien.
+[ "$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)" -gt 2500 ] || exit 0
+L=/usr/lib/x86_64-linux-gnu
+sleep 4
+cat $L/libgtk-4.so.1 $L/libadwaita-1.so.0 $L/libgtk-3.so.0 $L/libpython3*.so* $L/libcairo* $L/libpango* $L/libgdk_pixbuf* $L/libflatpak.so* $L/libostree-1.so* \
+    /usr/bin/python3 /usr/bin/nautilus /usr/bin/gnome-control-center \
+    /usr/share/mistos/*.py /usr/share/mistos-live/*.py /usr/share/icons/*/icon-theme.cache /usr/share/fonts/truetype/ubuntu/*.ttf >/dev/null 2>&1
+find /usr/lib/python3 /usr/lib/python3.1? -maxdepth 3 \( -path '*/gi/*' -o -name '*.pyc' -path '*__pycache__*' \) -size -400k -exec cat {} + >/dev/null 2>&1
+cat $L/libwebkitgtk-6.0.so.4 $L/libjavascriptcoregtk-6.0.so.1 >/dev/null 2>&1
+exit 0

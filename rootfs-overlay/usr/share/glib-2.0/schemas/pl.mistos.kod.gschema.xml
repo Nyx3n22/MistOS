@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="pl.mistos.kod" path="/pl/mistos/kod/">
+    <key name="motyw" type="s"><default>'klasyczny'</default><summary>Zestaw kolorow kodu</summary></key>
+    <key name="kolory" type="a{ss}"><default>{}</default><summary>Kolory zmienione przez uzytkownika: rola -> #rrggbb</summary></key>
+    <key name="pytano" type="b"><default>false</default><summary>Czy pokazano wybor kolorow przy pierwszym uruchomieniu</summary></key>
+    <key name="czcionka" type="i"><range min="8" max="40"/><default>13</default><summary>Wielkosc czcionki</summary></key>
+    <key name="wciecie" type="i"><range min="1" max="8"/><default>4</default><summary>Szerokosc wciecia</summary></key>
+    <key name="spacje" type="b"><default>true</default><summary>Tab wstawia spacje</summary></key>
+    <key name="numery" type="b"><default>true</default><summary>Numery wierszy</summary></key>
+    <key name="minimapa" type="b"><default>true</default><summary>Podglad calego pliku z boku</summary></key>
+    <key name="zawijaj" type="b"><default>false</default><summary>Zawijanie dlugich wierszy</summary></key>
+    <key name="podpowiedzi" type="b"><default>true</default><summary>Podpowiedzi podczas pisania</summary></key>
+    <key name="bledy" type="b"><default>true</default><summary>Podkreslanie bledow</summary></key>
+    <key name="domykaj" type="b"><default>true</default><summary>Domykanie nawiasow i cudzyslowow</summary></key>
+    <key name="autozapis" type="b"><default>false</default><summary>Zapisywanie samo po chwili</summary></key>
+  </schema>
+</schemalist>

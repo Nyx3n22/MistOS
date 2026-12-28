@@ -1,0 +1,36 @@
+#!/usr/bin/python3 -I
+"""Czesc okna Wlasciwosci, ktora wymaga administratora (uruchamia ja pkexec po podaniu hasla).
+zablokuj|odblokuj SCIEZKA: pliku nie da sie zmienic ani usunac;  przejmij SCIEZKA: wlascicielem zostaje ten, kto prosi;  port NUMER: wpuszcza komputery z tej samej sieci, dopoki dziala okno."""
+import array, fcntl, os, pwd, stat, subprocess, sys
+GETF, SETF, IMMUTABLE = 0x80086601, 0x40086602, 0x10
+SIECI = (('iptables', ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16')), ('ip6tables', ('fe80::/10', 'fc00::/7')))
+def main():
+    if len(sys.argv) != 3 or os.geteuid() or not os.environ.get('PKEXEC_UID', '').isdigit(): sys.exit('uzycie: pkexec plik-prawa zablokuj|odblokuj|przejmij SCIEZKA albo port NUMER')
+    co, c, uid = sys.argv[1], sys.argv[2], int(os.environ['PKEXEC_UID']); u = pwd.getpwuid(uid)
+    if co == 'port':
+        if not c.isdigit() or not 1024 <= int(c) <= 65535: sys.exit('zly port')
+        r = [[t, 'INPUT', '-p', 'tcp', '--dport', c, '-s', s, '-m', 'comment', '--comment', 'mistos-udostepnianie', '-j', 'ACCEPT'] for t, w in SIECI for s in w]; ok = [x for x in r if not subprocess.run(['/usr/sbin/' + x[0], '-w', '-I', *x[1:]], stderr=subprocess.DEVNULL).returncode]
+        print('gotowe', flush=True)
+        try: sys.stdin.read()   # koniec wejscia: okno zamkniete albo program padl
+        finally: [subprocess.run(['/usr/sbin/' + x[0], '-w', '-D', *x[1:]], stderr=subprocess.DEVNULL) for x in ok]
+        return
+    if not c.startswith('/') or '\n' in c or os.path.realpath(c) != os.path.normpath(c): sys.exit('zla sciezka')
+    f = os.open(c, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK); s = os.fstat(f)
+    if not (stat.S_ISREG(s.st_mode) or stat.S_ISDIR(s.st_mode)): sys.exit('to nie jest plik ani folder')
+    if co in ('zablokuj', 'odblokuj'):
+        if s.st_uid != uid: sys.exit('ten plik nalezy do kogos innego')
+        b = array.array('L', [0]); fcntl.ioctl(f, GETF, b, True); b[0] = b[0] | IMMUTABLE if co == 'zablokuj' else b[0] & ~IMMUTABLE; fcntl.ioctl(f, SETF, b, True); return
+    if co == 'przejmij':
+        if not c.startswith((u.pw_dir.rstrip('/') + '/', '/media/', '/mnt/', '/run/media/')): sys.exit('przejac mozna tylko pliki z katalogu domowego i z dodatkowych dyskow')
+        if stat.S_ISREG(s.st_mode) and s.st_nlink > 1: sys.exit('ten plik ma kilka nazw')
+        os.fchown(f, uid, u.pw_gid)
+        if stat.S_ISDIR(s.st_mode):
+            for _r, d, p, k in os.fwalk(dir_fd=f, follow_symlinks=False, top='.'):
+                for x in d + p:
+                    z = os.stat(x, dir_fd=k, follow_symlinks=False)
+                    if z.st_uid != uid and (stat.S_ISDIR(z.st_mode) or z.st_nlink == 1): os.chown(x, uid, u.pw_gid, dir_fd=k, follow_symlinks=False)
+        return
+    sys.exit('nieznane polecenie')
+if __name__ == '__main__':
+    try: main()
+    except OSError as e: sys.exit(e.strerror or str(e))

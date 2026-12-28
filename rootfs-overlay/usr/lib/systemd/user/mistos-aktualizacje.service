@@ -1,0 +1,6 @@
+[Unit]
+Description=MistUpdate: powiadomienie o aktualizacjach
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/mistos-powiadom

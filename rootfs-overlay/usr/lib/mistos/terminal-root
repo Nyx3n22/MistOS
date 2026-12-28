@@ -1,0 +1,5 @@
+#!/bin/sh
+# Powloka administratora: uruchamia ja pkexec po podaniu hasla (polkit: pl.mistos.terminal.admin); z argumentami wykonuje podane polecenie
+export HOME=/root MISTOS_TERMINAL=admin
+[ $# -eq 0 ] || exec "$@"
+exec /bin/bash --rcfile /usr/share/mistos/terminal.bash -i

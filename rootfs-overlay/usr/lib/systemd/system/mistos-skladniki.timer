@@ -1,0 +1,12 @@
+[Unit]
+Description=MistOS: brakujace skladniki nowej wersji (probuje, az bedzie internet)
+ConditionPathExists=/var/lib/mistos-skladniki
+ConditionPathExists=!/cdrom/casper
+
+[Timer]
+OnActiveSec=90s
+OnUnitInactiveSec=10min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

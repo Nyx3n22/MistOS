@@ -1,0 +1,201 @@
+#!/usr/bin/python3
+"""mist - proste komendy MistOS. Pelna lista: mist help"""
+import os, re, shutil, subprocess, sys, tempfile
+sys.path.insert(0, '/usr/share/mistos')
+PL = (os.environ.get('LC_ALL') or os.environ.get('LC_MESSAGES') or os.environ.get('LANG') or 'pl').startswith('pl'); T = lambda pl, en: pl if PL else en
+C = lambda k, t: f'\x1b[{k}m{t}\x1b[0m' if sys.stdout.isatty() else t
+VENV = os.path.expanduser('~/.local/share/mistos/python'); ROOT = os.geteuid() == 0
+APT = {'python': 'python3 python3-venv', 'python3': 'python3 python3-venv', 'pip': 'python3-venv', 'java': 'default-jdk', 'jdk': 'default-jdk', 'c': 'build-essential gdb', 'c++': 'build-essential gdb', 'cpp': 'build-essential gdb', 'gcc': 'build-essential', 'make': 'build-essential', 'node': 'nodejs npm', 'nodejs': 'nodejs npm', 'npm': 'nodejs npm', 'javascript': 'nodejs npm', 'git': 'git', 'docker': 'docker.io docker-compose-v2', 'go': 'golang-go', 'golang': 'golang-go', 'rust': 'rustc cargo', 'php': 'php-cli', 'ruby': 'ruby', 'lua': 'lua5.4', 'perl': 'perl', 'sqlite': 'sqlite3', 'mysql': 'mysql-server', 'postgres': 'postgresql', 'ssh': 'openssh-client', 'ssh-server': 'openssh-server', 'zip': 'zip unzip', 'rar': 'unrar', 'neofetch': 'fastfetch', 'nvim': 'neovim', 'latex': 'texlive-latex-recommended', 'arduino-cli': 'arduino'}
+FLAT = {'chrome': 'com.google.Chrome', 'edge': 'com.microsoft.Edge', 'vscode': 'com.visualstudio.code', 'code': 'com.visualstudio.code', 'roblox': 'org.vinegarhq.Sober', 'minecraft': 'org.prismlauncher.PrismLauncher', 'obs': 'com.obsproject.Studio', 'epic': 'com.heroicgameslauncher.hgl', 'whatsapp': 'com.rtosta.zapzap', 'office': 'org.onlyoffice.desktopeditors'}
+KOMENDY = [('install NAME', 'Instaluje program, język programowania albo narzędzie: python, java, node, git, discord…', 'Install an app, language or tool: python, java, node, git, discord…'), ('remove NAME', 'Usuwa program', 'Remove an app'), ('search TEXT', 'Szuka programów do zainstalowania', 'Search for apps'), ('update', 'Aktualizuje cały system i programy', 'Update the system and apps'),
+    ('lib NAME…', 'Instaluje biblioteki Pythona (sam „lib” pokazuje listę): lib numpy', 'Install Python libraries (just “lib” lists them): lib numpy'), ('unlib NAME', 'Usuwa bibliotekę Pythona', 'Remove a Python library'), ('run FILE', 'Uruchamia plik: .py .js .sh .java .c .cpp .go .rs .php .html .exe', 'Run a file: .py .js .sh .java .c .cpp .go .rs .php .html .exe'), ('new FILE', 'Tworzy plik ze szkicem kodu i otwiera go: new test.py', 'Create a file with starter code and open it: new test.py'), ('new project NAME', 'Tworzy folder z projektem w Pythonie', 'Create a Python project folder'),
+    ('open [PATH]', 'Otwiera plik albo folder w oknie', 'Open a file or folder in a window'), ('info', 'Pokazuje, jaki to komputer i system', 'Show this computer and system'), ('space', 'Pokazuje wolne miejsce i największe foldery', 'Show free space and the largest folders'), ('ip', 'Pokazuje adres w sieci', 'Show your network address'), ('clean', 'Usuwa niepotrzebne pliki', 'Remove unneeded files'), ('fix', 'Naprawia przerwane instalacje', 'Repair interrupted installs'),
+    ('theme [NAME]', 'Zmienia motyw pulpitu: theme neon', 'Change the desktop theme: theme neon'), ('ai QUESTION', 'Pyta MistAI', 'Ask MistAI'), ('admin', 'Otwiera Terminal (Administrator) z pełnym sudo', 'Open the Administrator terminal with full sudo')]
+SZKICE = {'.py': 'def main():\n    print("Hello from MistOS!")\n\n\nif __name__ == "__main__":\n    main()\n', '.js': 'console.log("Hello from MistOS!");\n', '.sh': '#!/bin/bash\necho "Hello from MistOS!"\n', '.html': '<!DOCTYPE html>\n<html>\n<head>\n    <meta charset="utf-8">\n    <title>My page</title>\n</head>\n<body>\n    <h1>Hello from MistOS!</h1>\n</body>\n</html>\n', '.c': '#include <stdio.h>\n\nint main(void) {\n    printf("Hello from MistOS!\\n");\n    return 0;\n}\n', '.cpp': '#include <iostream>\n\nint main() {\n    std::cout << "Hello from MistOS!\\n";\n}\n', '.java': 'public class @ {\n    public static void main(String[] args) {\n        System.out.println("Hello from MistOS!");\n    }\n}\n', '.json': '{\n}\n', '.go': 'package main\n\nimport "fmt"\n\nfunc main() {\n    fmt.Println("Hello from MistOS!")\n}\n', '.rs': 'fn main() {\n    println!("Hello from MistOS!");\n}\n', '.css': 'body {\n    font-family: sans-serif;\n}\n'}
+
+def r(*p, **k):
+    try: return subprocess.run(p, **k).returncode
+    except FileNotFoundError: return brak(p[0])
+    except KeyboardInterrupt: return 130
+def wyn(*p): return subprocess.run(p, capture_output=True, text=True).stdout
+def ok(t): print(C('1;32', '✓ ') + t); return 0
+def zle(t): print(C('1;31', '✗ ') + t, file=sys.stderr); return 1
+def jako_root(*a): return r('/usr/lib/mistos/mist-root', *a) if ROOT else r('pkexec', '/usr/lib/mistos/mist-root', *a)
+def jest_apt(n): return bool(re.search(r'^Package: ', subprocess.run(['apt-cache', 'show', '--no-all-versions', n], capture_output=True, text=True).stdout, re.M))
+def flatpaki():
+    from sklep_katalog import KATALOG; w = {p[1].casefold(): p[0] for p in KATALOG}; w.update({p[1].casefold().split(' (')[0].replace(' ', '-'): p[0] for p in KATALOG}); w.update(FLAT); return w
+def instaluj(a):
+    if not a: return zle(T('Podaj nazwę, np.', 'Give a name, e.g.') + ' install python')
+    apt, flat, brakuje = [], [], []; fl = flatpaki()
+    for n in (' '.join(a).casefold().split() if ' '.join(a).casefold() not in fl else [' '.join(a).casefold()]):
+        if n in APT: apt += APT[n].split()
+        elif n in fl: flat.append((n, fl[n]))
+        elif re.fullmatch(r'[a-z0-9][a-z0-9+.-]+', n) and jest_apt(n): apt.append(n)
+        elif re.fullmatch(r'[\w-]+(\.[\w-]+){2,}', n, re.A): flat.append((n, next(x for x in a if x.casefold() == n)))
+        else: brakuje.append(n)
+    if brakuje: zle(T('Nie znam: ', 'Unknown: ') + ', '.join(brakuje) + T('. Poszukaj: ', '. Search: ') + 'search ' + brakuje[0])
+    if flat and ROOT: zle(T('Programy z MistStore instaluj w zwykłym Terminalu.', 'Install MistStore apps in the regular terminal.')); flat = []
+    kod = 1 if brakuje else 0
+    if apt: kod = jako_root('install', *dict.fromkeys(apt)) or kod; kod or ok(T('Zainstalowano: ', 'Installed: ') + ' '.join(dict.fromkeys(apt)))
+    for n, i in flat:
+        import flatpaki as F
+        def post(x, u, _b):
+            if u is not None and sys.stdout.isatty(): print(f'\r\x1b[K{n}  ' + C('36', '█' * int(u * 30)) + '░' * (30 - int(u * 30)) + f' {int(u * 100)}%', end='', flush=True)
+        F.sluchacze.append(post)
+        try: F.zainstaluj(i); print('\r\x1b[K', end=''); ok(T('Zainstalowano: ', 'Installed: ') + n + T('. Znajdziesz go w menu Start.', '. Find it in the Start menu.'))
+        except RuntimeError as e: print(); kod = zle(f'{n}: {e}')
+    return kod
+def usun(a):
+    if not a: return zle(T('Podaj nazwę, np.', 'Give a name, e.g.') + ' remove discord')
+    kod = 0; fl = flatpaki(); apt = []
+    import flatpaki as F; mam = F.zainstalowane()
+    for n in a:
+        i = fl.get(n.casefold(), n)
+        if i in mam: F.usun(i); ok(T('Usunięto: ', 'Removed: ') + n)
+        elif n in ('python', 'python3'): kod = zle(T('Pythona potrzebuje sam system, nie usuwam go.', 'The system itself needs Python, not removed.'))
+        else: apt += APT.get(n.casefold(), n).split()
+    return jako_root('remove', *apt) if apt else kod
+def szukaj(a):
+    q = ' '.join(a)
+    if not q: return zle('search TEXT')
+    import sklep_dane as S; z = []
+    try: z = S.szukaj(q)[:8]
+    except Exception: z = [{'nazwa': n, 'opis': '', 'id': i} for n, i in flatpaki().items() if q.casefold() in n][:8]
+    if z: print(C('1;36', 'MistStore')); [print('  ' + C('1', p['nazwa']) + '  ' + p['opis'][:70] + C('2', f"  install {p['id']}")) for p in z]
+    w = [l for l in wyn('apt-cache', 'search', '--names-only', re.escape(q)).splitlines()][:12]
+    if w: print(C('1;36', T('Narzędzia i biblioteki systemowe', 'System tools and libraries'))); [print('  ' + C('1', l.split(' - ')[0]) + '  ' + l.partition(' - ')[2][:80]) for l in w]
+    return 0 if z or w else zle(T('Nic nie znaleziono.', 'Nothing found.'))
+def aktualizuj(_a):
+    k = jako_root('update')
+    if not ROOT: print(C('1;36', 'MistStore')); r('flatpak', 'update', '--user', '-y', '--noninteractive')
+    return k or ok(T('Wszystko aktualne.', 'Everything is up to date.'))
+def biblioteki(a):
+    if a and a[0] in ('node', 'npm', 'js'): return r('npm', 'install', *a[1:])
+    if a and a[0] in ('python', 'py'): a = a[1:]
+    if not os.path.exists(VENV + '/bin/pip'):
+        if not a: return ok(T('Nie masz jeszcze bibliotek. Spróbuj: ', 'No libraries yet. Try: ') + 'lib numpy')
+        print(T('Przygotowuję miejsce na biblioteki…', 'Preparing a place for libraries…'))
+        if r(sys.executable, '-m', 'venv', '--system-site-packages', VENV): return zle(T('Brakuje składnika. Wpisz: ', 'A component is missing. Type: ') + 'install python')
+    if not a: return r(VENV + '/bin/pip', 'list', '--local', '--not-required')
+    return r(VENV + '/bin/pip', 'install', '--disable-pip-version-check', '-U', *a) or ok(T('Gotowe. W Pythonie: import ', 'Done. In Python: import ') + next((re.split(r'[=<>\[]', x)[0] for x in a if not x.startswith('-')), a[0]))
+def bez_biblioteki(a): return r(VENV + '/bin/pip', 'uninstall', '-y', *a) if a and os.path.exists(VENV + '/bin/pip') else zle('unlib NAME')
+def python(): return VENV + '/bin/python' if os.path.exists(VENV + '/bin/python') else 'python3'
+URUCHOM = {'.py': [], '.pyw': [], '.js': ['node'], '.mjs': ['node'], '.cjs': ['node'], '.sh': ['bash'], '.bash': ['bash'], '.java': ['java'], '.php': ['php'], '.rb': ['ruby'], '.lua': ['lua'], '.pl': ['perl'], '.go': ['go', 'run'], '.exe': ['wine'], '.bat': ['wine', 'cmd', '/c'], '.cmd': ['wine', 'cmd', '/c'], '.jar': ['java', '-jar'],
+    '.ts': ['npx', '--yes', 'tsx'], '.r': ['Rscript'], '.dart': ['dart'], '.hs': ['runghc'], '.exs': ['elixir'], '.ex': ['elixir'], '.zig': ['zig', 'run'], '.ps1': ['pwsh', '-File'], '.cs': ['dotnet', 'run']}
+KOMPILUJ = {'.c': ['gcc', '-Wall', '-O1'], '.cpp': ['g++', '-Wall', '-O1'], '.cc': ['g++', '-Wall', '-O1'], '.cxx': ['g++', '-Wall', '-O1'], '.rs': ['rustc', '-O']}
+def uruchom(a):
+    if '--okno' in a: return w_oknie([x for x in a if x != '--okno'])
+    czym = a[1:2] if a[:1] == ['--w'] else None; a = a[2:] if czym else a
+    if not a: return zle('run FILE')
+    p = a[0]; e = os.path.splitext(p)[1].lower(); w = a[1:]
+    if not os.path.exists(p): return zle(T('Nie ma pliku: ', 'No such file: ') + p)
+    if czym: return r(*(['java', '-jar'] if czym == ['java'] and e == '.jar' else [python()] if czym == ['python3'] else czym), p, *w)
+    if e in URUCHOM: return r(*(URUCHOM[e] or [python()]), p, *w)
+    if e in KOMPILUJ:
+        with tempfile.TemporaryDirectory() as d:
+            cel = d + '/program'; k = r(*KOMPILUJ[e], p, '-o', cel, *(['-lm'] if e != '.rs' else [])); return k or r(cel, *w)
+    return r(os.path.abspath(p), *w) if os.access(p, os.X_OK) and not os.path.isdir(p) else otworz([p])
+def w_oknie(a):
+    """Uruchomienie z okienka albo z MistCode: gdy brakuje jezyka, proponuje jego instalacje, a po zakonczeniu czeka na Enter."""
+    import shutil, time
+    p = a[2 if a[:1] == ['--w'] else 0]; e = os.path.splitext(p)[1].lower(); potrzebne = a[1] if a[:1] == ['--w'] else (URUCHOM.get(e) or KOMPILUJ.get(e) or [None])[0]
+    if potrzebne and not shutil.which(potrzebne):
+        ZNA = {'node': 'node', 'npx': 'node', 'java': 'java', 'gcc': 'c++', 'g++': 'c++', 'rustc': 'rust', 'go': 'go', 'php': 'php', 'ruby': 'ruby', 'lua': 'lua5.4', 'Rscript': 'r-base-core', 'runghc': 'ghc', 'elixir': 'elixir', 'wine': 'wine', 'dotnet': 'dotnet-sdk-10.0'}
+        if potrzebne not in ZNA: zle(T(f'Do tego pliku potrzebny jest program „{potrzebne}”, którego nie ma w MistOS.', f'This file needs “{potrzebne}”, which is not available in MistOS.'))
+        elif input(T(f'Do uruchomienia pliku potrzebny jest {potrzebne}. Zainstalować teraz? [T/n] ', f'This file needs {potrzebne}. Install it now? [Y/n] ')).strip().lower() in ('', 't', 'tak', 'y', 'yes'): instaluj([ZNA[potrzebne]]); print()
+    if not potrzebne or shutil.which(potrzebne):
+        print(C('1;36', '▶ ') + C('1', os.path.basename(p)) + '\n'); t = time.monotonic(); k = uruchom(a); s = time.monotonic() - t; print('\n' + (C('1;32', '✓ ' + T('Zakończono', 'Finished')) if not k else C('1;31', '✗ ' + T(f'Zakończono z błędem (kod {k})', f'Finished with an error (code {k})'))) + f'  {s:.1f} s')
+    else: k = 127
+    try: input(C('90', T('Enter zamyka to okno.', 'Press Enter to close.')))
+    except (EOFError, KeyboardInterrupt): pass
+    return k
+def nowy(a):
+    if len(a) > 1 and a[0] == 'project':
+        d = a[1]
+        if os.path.exists(d): return zle(T('Już istnieje: ', 'Already exists: ') + d)
+        os.makedirs(d); open(d + '/main.py', 'w').write(SZKICE['.py']); open(d + '/README.md', 'w').write(f'# {os.path.basename(d)}\n'); open(d + '/requirements.txt', 'w').close(); ok(T('Utworzono projekt: ', 'Project created: ') + d + f'\n  cd {d}\n  run main.py'); return otworz([d])
+    if not a: return zle('new test.py')
+    p = a[0] if '.' in os.path.basename(a[0]).lstrip('.') else a[0] + '.txt'; e = os.path.splitext(p)[1].lower()
+    if os.path.exists(p): return zle(T('Już istnieje: ', 'Already exists: ') + p)
+    if os.path.dirname(p): os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, 'w', encoding='utf-8') as f: f.write(SZKICE.get(e, '').replace('@', re.sub(r'\W', '', os.path.splitext(os.path.basename(p))[0]) or 'Main') if e == '.java' else SZKICE.get(e, ''))
+    if e == '.sh': os.chmod(p, 0o755)
+    ok(T('Utworzono ', 'Created ') + p); return otworz([p])
+def otworz(a): subprocess.Popen(['xdg-open', a[0] if a else '.'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True) if os.environ.get('WAYLAND_DISPLAY') or os.environ.get('DISPLAY') else None; return 0
+def fala():
+    """Logo: trzy fale z plynnym przejsciem kolorow, rysowane znakami po szesc punktow (inne terminale dostaja polowki)."""
+    import math
+    W, H, ges = 24, 5, 6 if os.environ.get('VTE_VERSION') else 2; k, wy = (2, 3) if ges == 6 else (1, 2); kol = ((140, 232, 222), (112, 172, 255), (190, 152, 255)); w = [[[0, None] for _ in range(W)] for _ in range(H)]
+    for n, c in enumerate(kol):
+        q = kol[(n + 1) % 3]
+        for x in range(W * k):
+            s = x / (W * k - 1); sr = (.62 + n * 1.72 + .5 * math.sin(s * 6.6 + n * .55)) * wy; gr = .43 * wy * (.45 + .55 * math.sin(math.pi * min(1, max(0, s))) ** .5)
+            for y in range(H * wy):
+                if abs(y + .5 - sr) <= gr + .12: p = w[y // wy][x // k]; p[0] |= 1 << ((y % wy) * k + x % k); p[1] = tuple(round(a + (b - a) * s * .75) for a, b in zip(c, q))
+    def znak(m):
+        if ges == 2: return ' ▀▄█'[m]
+        return {0: ' ', 21: '▌', 42: '▐', 63: '█'}.get(m) or chr(0x1FB00 + m - 1 - (m > 21) - (m > 42))
+    return [''.join(' ' if not m else '\x1b[38;2;%d;%d;%dm%s\x1b[0m' % (*c, znak(m)) for m, c in r_) for r_ in w]
+def pasek(u, n=12): k = '1;32' if u < .7 else '1;33' if u < .9 else '1;31'; p = max(0, min(n, round(u * n))); return C(k, '━' * p) + C('90', '━' * (n - p))
+def info(_a, krotko=False):
+    d = shutil.disk_usage('/'); mem = dict(re.findall(r'^(\w+):\s+(\d+)', open('/proc/meminfo').read(), re.M)); cpu = re.search(r'model name\s*:\s*(.+)', open('/proc/cpuinfo').read()); up = int(float(open('/proc/uptime').read().split()[0])); gb = lambda k: int(k) / 1048576; L = lambda x: f'{x:.1f}'.replace('.', ',') if PL else f'{x:.1f}'
+    try: wer = open('/usr/share/mistos/wersja').read().strip()
+    except OSError: wer = ''
+    cp = re.sub(r'\((R|TM|tm)\)|\b(CPU|Processor)\b|@.*$|\d+-Core', '', cpu[1] if cpu else '?'); cp = ' '.join(cp.split()); uz = gb(mem['MemTotal']) - gb(mem['MemAvailable']); ra = gb(mem['MemTotal'])
+    w = [(T('Procesor', 'Processor'), f'{cp} · {os.cpu_count()} ' + T('wątki' if os.cpu_count() % 10 in (2, 3, 4) and os.cpu_count() % 100 not in (12, 13, 14) else 'wątków', 'threads')), (T('Pamięć', 'Memory'), pasek(uz / ra) + f'  {L(uz)} / {L(ra)} GB'), (T('Dysk', 'Disk'), pasek(d.used / d.total) + f'  {d.used / 1e9:.0f} / {d.total / 1e9:.0f} GB'), (T('Włączony', 'Uptime'), (f'{up // 3600} h ' if up >= 3600 else '') + f'{up % 3600 // 60} min')]
+    if not krotko: w += [('Linux', os.uname().release), ('Python', sys.version.split()[0]), (T('Pulpit', 'Desktop'), 'GNOME · ' + os.environ.get('XDG_SESSION_TYPE', '').capitalize())]
+    pr = [C('1', 'MistOS ') + C('1;36', wer) + C('90', '  ' + os.environ.get('USER', '') + '@' + os.uname().nodename)] + [C('90', f'{n:<9}') + ' ' + x for n, x in w]; lo = fala() if sys.stdout.isatty() and shutil.get_terminal_size().columns >= 64 else []; print()
+    for i in range(max(len(lo), len(pr))): print(('  ' + (lo[i] if i < len(lo) else ' ' * 24) + '   ' if lo else '  ') + (pr[i] if i < len(pr) else ''))
+    return 0
+def miejsce(_a):
+    d = shutil.disk_usage(os.path.expanduser('~')); u = d.used / d.total; print(C('36' if u < .85 else '31', '█' * int(u * 40)) + '░' * (40 - int(u * 40)) + f'  {d.free / 1e9:.1f} GB ' + T('wolne', 'free')); w = sorted(((int(l.split('\t')[0]), l.split('\t')[1]) for l in wyn('du', '-k', '-d1', os.path.expanduser('~')).splitlines() if '\t' in l), reverse=True)[1:9]
+    for k, p in w: print(f'  {k / 1e6:7.1f} GB  ' + p.replace(os.path.expanduser('~'), '~'))
+    return 0
+def ip(_a):
+    for l in wyn('ip', '-br', '-4', 'addr').splitlines():
+        c = l.split()
+        if len(c) > 2 and c[0] != 'lo': print(f'  {c[0]:<12}' + C('1', c[2].split('/')[0]))
+    return 0
+def motyw(a):
+    import ustawienia as U
+    if not a or a[0].casefold() not in U.MOTYWY: print(T('Motywy: ', 'Themes: ') + ', '.join(U.MOTYWY)); return 0 if not a else 1
+    U.zastosuj_motyw(a[0].casefold()); from gi.repository import Gio; Gio.Settings.sync(); return ok(U.MOTYWY[a[0].casefold()][0])
+GRUPY = ((('Programy', 'Apps'), ('install', 'remove', 'search', 'update')), (('Programowanie', 'Coding'), ('lib', 'unlib', 'run', 'new')), (('Komputer', 'Computer'), ('open', 'info', 'space', 'ip', 'clean', 'fix')), (('Reszta', 'More'), ('theme', 'ai', 'admin')))
+def po_polsku(k): return re.sub('NAME|FILE|TEXT|PATH|QUESTION', lambda m: {'NAME': 'NAZWA', 'FILE': 'PLIK', 'TEXT': 'TEKST', 'PATH': 'ŚCIEŻKA', 'QUESTION': 'PYTANIE'}[m[0]], k) if PL else k
+def pomoc(_a):
+    print('\n  ' + C('1', T('Proste komendy', 'Simple commands')) + C('90', '   ' + T('wpisz nazwę i naciśnij Enter', 'type a name and press Enter')))
+    for (pl, en), naz in GRUPY:
+        print('\n  ' + C('1;36', T(pl, en)))
+        for k, p, e in KOMENDY:
+            k = po_polsku(k)
+            if k.split()[0] in naz: n, _s, a = k.partition(' '); print('    ' + C('1;32', n) + (' ' + C('90', a) if a else '') + ' ' * max(1, 20 - len(k)) + T(p, e))
+    print('\n  ' + C('90', T('Pełne uprawnienia do systemu daje Terminal (Administrator): ', 'Full system rights are in the Administrator terminal: ')) + C('1', 'admin')); return 0
+def brak(n):
+    n = os.path.basename(n); zna = {'node': 'node', 'npm': 'node', 'java': 'java', 'javac': 'java', 'gcc': 'c++', 'g++': 'c++', 'make': 'c++', 'pip': 'python', 'pip3': 'python', 'cargo': 'rust', 'rustc': 'rust', 'go': 'go', 'php': 'php', 'wine': 'wine', 'docker': 'docker'}
+    if n in ('pip', 'pip3'): zle(T('Biblioteki Pythona instalujesz tak: ', 'Install Python libraries like this: ') + 'lib NAME'); return 127
+    import difflib
+    zn = set(CO) | set(APT) | {'cd', 'exit', 'history', 'clear'}; [zn.update(os.listdir(k)) for k in os.environ.get('PATH', '').split(':') if os.path.isdir(k)]; bl = [] if n in zna or n in APT else sorted(x for x in zn if len(x) > 1 and sorted(x) == sorted(n))[:1] or difflib.get_close_matches(n, [x for x in zn if abs(len(x) - len(n)) < 2 and x[:1] == n[:1]], 1, .66)
+    if bl: zle(T(f'Nie ma polecenia „{n}”.', f'Command “{n}” not found.') + T(' Chodziło o ', ' Did you mean ') + C('1;32', bl[0]) + '?'); return 127
+    zle(T(f'Nie ma polecenia „{n}”.', f'Command “{n}” not found.') + (T(' Wpisz: ', ' Type: ') + C('1', f'install {zna.get(n, n)}') if n in zna or n in APT or jest_apt(n) else T(' Lista prostych komend: ', ' List of simple commands: ') + C('1', 'mist help'))); return 127
+def admin(_a):
+    if not (os.environ.get('WAYLAND_DISPLAY') or os.environ.get('DISPLAY')): return r('pkexec', '--keep-cwd', '/usr/lib/mistos/terminal-root')
+    subprocess.Popen(['mistos-terminal', '--admin'], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); return 0
+def ai(a): subprocess.Popen(['mistos-ai'] + (['--pytanie', ' '.join(a)] if a else []), start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); return 0
+CO = {'install': instaluj, 'get': instaluj, 'remove': usun, 'uninstall': usun, 'search': szukaj, 'update': aktualizuj, 'upgrade': aktualizuj, 'lib': biblioteki, 'library': biblioteki, 'unlib': bez_biblioteki, 'run': uruchom, 'new': nowy, 'open': otworz, 'info': info, 'space': miejsce, 'ip': ip, 'clean': lambda _a: jako_root('clean') or ok(T('Posprzątane.', 'Cleaned up.')), 'fix': lambda _a: jako_root('fix') or ok(T('Naprawione.', 'Repaired.')), 'theme': motyw, 'ai': ai, 'admin': admin, 'help': pomoc}
+def main():
+    a = sys.argv[1:]
+    if not a or a[0] in ('-h', '--help'): return pomoc([])
+    if a[0] == '--lista': print(' '.join(CO)); return 0
+    if a[0] == '--komendy': [print(po_polsku(k) + '\t' + T(p, e)) for k, p, e in KOMENDY]; return 0
+    if a[0] == '--brak': return brak(a[1] if len(a) > 1 else '')
+    if a[0] == '--sudo': return zle(T('Zwykły Terminal ma ograniczone sudo. To polecenie uruchom w Terminalu (Administrator). Wpisz: ', 'The regular terminal has limited sudo. Run this in the Administrator terminal. Type: ') + C('1', 'admin'))
+    if a[0] == '--powitanie':
+        if ROOT: print('\n  ' + C('1;97;41', ' ADMIN ') + '  ' + C('1', T('Masz pełne uprawnienia, także do zepsucia systemu.', 'You have full power, including to break the system.')) + '\n  ' + C('90', T('Wklejaj tylko polecenia, które rozumiesz.', 'Only paste commands you understand.')) + '\n')
+        else: info([], True); print('\n  ' + C('90', T('Spróbuj', 'Try')) + '  ' + C('90', ' · ').join(C('32', x) for x in ('install python', 'run test.py', 'update', T('mist help', 'mist help'))) + '\n')
+        return 0
+    f = CO.get(a[0])
+    if not f: zle(T(f'Nie znam komendy „{a[0]}”.', f'Unknown command “{a[0]}”.')); pomoc([]); return 2
+    return f(a[1:]) or 0
+if __name__ == '__main__':
+    try: sys.exit(main())
+    except KeyboardInterrupt: print(); sys.exit(130)

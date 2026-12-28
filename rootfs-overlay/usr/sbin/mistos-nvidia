@@ -1,0 +1,9 @@
+#!/bin/sh
+# Instaluje zalecany sterownik NVIDIA oraz jego biblioteki 32-bitowe (potrzebuje ich Steam).
+set -e
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+ubuntu-drivers install
+wersja=$(dpkg-query -W -f='${Package} ${db:Status-Abbrev}\n' 'nvidia-driver-*' 2>/dev/null | awk '$2=="ii"{print $1}' | sort -V | tail -1 | sed 's/^nvidia-driver-//')
+[ -n "$wersja" ] || { echo "Nie znaleziono pasujacego sterownika."; exit 1; }
+apt-get install -y "libnvidia-gl-$wersja:i386" || echo "Biblioteki 32-bitowe niedostepne dla wersji $wersja."

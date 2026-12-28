@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Name[pl]=Terminal
+Comment=Simple commands: install python, lib numpy
+Comment[pl]=Proste komendy: install python, lib numpy
+Exec=mistos-terminal
+Icon=mistos-terminal
+Categories=System;TerminalEmulator;
+StartupWMClass=pl.mistos.terminal
+Keywords=terminal;shell;console;konsola;cmd;powershell;admin;python;

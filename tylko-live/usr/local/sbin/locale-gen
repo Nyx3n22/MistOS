@@ -1,0 +1,3 @@
+#!/bin/sh
+# Tylko na czas instalacji: jezyki sa juz w obrazie, wiec instalator nie musi generowac ich od nowa.
+exec /usr/sbin/locale-gen --keep-existing "$@"

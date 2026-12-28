@@ -1,0 +1,12 @@
+#!/bin/sh
+# Bez prawdziwej karty 3D (VirtualBox, VMware, inne maszyny wirtualne) programy GTK rysuja sie szybciej procesorem
+# niz przez udawane OpenGL: okna otwieraja sie kilka razy szybciej, a w VirtualBox znikaja tez biale okna przy wlaczonym 3D.
+[ -n "$GSK_RENDERER" ] && exit 0
+for k in /sys/class/drm/card[0-9]*/device/driver; do
+    [ -e "$k" ] || continue
+    case "$(basename "$(readlink -f "$k")")" in
+        vmwgfx|bochs*|qxl|cirrus*|vboxvideo|hyperv_drm|virtio*|ast|mgag200|simple*|efi*|vesa*|udl|vkms) ;;
+        *) exit 0 ;;
+    esac
+done
+echo GSK_RENDERER=cairo

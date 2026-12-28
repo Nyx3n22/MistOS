@@ -1,0 +1,25 @@
+---
+componentName: mistos
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: noexpand
+windowSize: 940px,580px
+windowPlacement: center
+strings:
+  productName: MistOS
+  shortProductName: MistOS
+  version: "@WERSJA@"
+  shortVersion: "@WERSJA@"
+  versionedName: MistOS @WERSJA@
+  shortVersionedName: MistOS @WERSJA@
+  bootloaderEntryName: MistOS
+images:
+  productLogo: logo.png
+  productIcon: logo.png
+style:
+  SidebarBackground: "#1c1c1e"
+  SidebarText: "#a9a9b0"
+  SidebarTextCurrent: "#ffffff"
+  SidebarBackgroundCurrent: "#3a3a3d"
+slideshow: show.qml
+slideshowAPI: 2

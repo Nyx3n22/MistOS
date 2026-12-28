@@ -1,0 +1,17 @@
+[Unit]
+Description=MistOS w VirtualBox: obraz dopasowany do okna, foldery udostepnione i zegar
+# Zamiast virtualbox-guest-utils.service: tamta usluga wyklucza systemd-timesyncd, wiec na zwyklym komputerze mogla wylaczyc ustawianie zegara
+ConditionVirtualization=oracle
+ConditionPathExists=/usr/sbin/VBoxService
+After=local-fs.target
+Before=display-manager.service
+
+[Service]
+# VBoxService sam uruchamia VBoxDRMClient, ktory przekazuje systemowi rozmiar okna (takze w Waylandzie i na ekranie logowania)
+ExecStartPre=-/usr/sbin/modprobe vboxguest
+ExecStart=/usr/sbin/VBoxService --foreground
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

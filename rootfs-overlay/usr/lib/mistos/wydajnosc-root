@@ -1,0 +1,8 @@
+#!/usr/bin/python3 -I
+"""Zapisuje tryb lekki: auto, tak albo nie (uruchamiane przez pkexec z Ustawien)."""
+import os, subprocess, sys
+t = sys.argv[1] if len(sys.argv) == 2 else ""
+if t not in ("auto", "tak", "nie"): sys.exit("zly tryb")
+os.makedirs("/etc/mistos", exist_ok=True)
+with open("/etc/mistos/tryb-lekki", "w") as f: f.write(t + "\n")
+os.chmod("/etc/mistos/tryb-lekki", 0o644)

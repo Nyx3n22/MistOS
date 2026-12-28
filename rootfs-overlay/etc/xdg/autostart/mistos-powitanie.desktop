@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to MistOS
+Name[pl]=Witaj w MistOS
+Exec=sh -c 'test -e "$HOME/.config/mistos/powitanie" || exec mistos-ustawienia powitanie --raz'
+Icon=mistos
+NoDisplay=true
+OnlyShowIn=GNOME;
+StartupWMClass=pl.mistos.powitanie
+X-GNOME-Autostart-enabled=true

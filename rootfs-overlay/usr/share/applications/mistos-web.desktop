@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Application
+Name=MistWeb
+GenericName=Web Browser
+GenericName[pl]=Przeglądarka internetowa
+Comment=Browse the web without ads
+Comment[pl]=Internet bez reklam
+Exec=mistos-web %U
+Icon=mistos-web
+Terminal=false
+Categories=Network;WebBrowser;
+StartupWMClass=pl.mistos.web
+StartupNotify=true
+MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+Keywords=browser;internet;web;www;przeglądarka;strony;
+Actions=nowe;prywatne;
+
+[Desktop Action nowe]
+Name=New window
+Name[pl]=Nowe okno
+Exec=mistos-web
+
+[Desktop Action prywatne]
+Name=New private window
+Name[pl]=Nowe okno prywatne
+Exec=mistos-web --prywatne
