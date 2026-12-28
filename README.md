@@ -39,15 +39,15 @@ Rozmowę z Discorda łączy się raz, w Ustawienia > Wydajność i gry > Rozmowy
 
 ## Instalacja
 
-**1. Pobierz obie części** z [zakładki Releases](https://github.com/Nyx3n22/MistOS/releases): `MistOS-0.5-amd64.iso.001` i `.002`. GitHub nie przyjmuje plików większych niż 2 GB, dlatego obraz jest podzielony.
+**1. Pobierz wszystkie części** z [zakładki Releases](https://github.com/Nyx3n22/MistOS/releases): od `MistOS-0.5-amd64.iso.001` do `.008`, do jednego folderu. Obraz ma 3,6 GB, dlatego jest podzielony.
 
 **2. Połącz je w jeden plik.** Najprościej programem 7-Zip: prawy przycisk na pliku `.001`, potem 7-Zip → Wypakuj tutaj. Bez 7-Zip, w wierszu polecenia w folderze z plikami:
 
 ```bat
-copy /b MistOS-0.5-amd64.iso.001 + MistOS-0.5-amd64.iso.002 MistOS-0.5-amd64.iso
+copy /b MistOS-0.5-amd64.iso.0* MistOS-0.5-amd64.iso
 ```
 
-Na Linuksie i Macu: `cat MistOS-0.5-amd64.iso.00* > MistOS-0.5-amd64.iso`
+Na Linuksie i Macu: `cat MistOS-0.5-amd64.iso.0* > MistOS-0.5-amd64.iso`
 
 **3. Uruchom.**
 
@@ -92,4 +92,4 @@ Projekt hobbystyczny, niezwiązany z Canonical, Valve, Apple ani Microsoft. Nazw
 
 ---
 
-**English:** MistOS is a hobby Linux distribution based on Ubuntu 26.04 LTS and GNOME 50. Download both ISO parts from [Releases](https://github.com/Nyx3n22/MistOS/releases), join them with 7-Zip or `copy /b`, and boot the result in a virtual machine or from a USB stick. The system speaks English too: choose your language in the boot menu.
+**English:** MistOS is a hobby Linux distribution based on Ubuntu 26.04 LTS and GNOME 50. Download all ISO parts from [Releases](https://github.com/Nyx3n22/MistOS/releases), join them with 7-Zip or `copy /b`, and boot the result in a virtual machine or from a USB stick. The system speaks English too: choose your language in the boot menu.
