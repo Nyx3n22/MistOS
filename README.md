@@ -39,15 +39,15 @@ Rozmowę z Discorda łączy się raz, w Ustawienia > Wydajność i gry > Rozmowy
 
 ## Instalacja
 
-**1. Pobierz wszystkie części** z [zakładki Releases](https://github.com/Nyx3n22/MistOS/releases): od `MistOS-0.5-amd64.iso.001` do `.008`, do jednego folderu. Obraz ma 3,6 GB, dlatego jest podzielony.
+**1. Pobierz wszystkie części** z [zakładki Releases](https://github.com/Nyx3n22/MistOS/releases): od `MistOS-0.5.iso.001` do `.009`, do jednego folderu. Obraz ma 3,6 GB, dlatego jest podzielony.
 
 **2. Połącz je w jeden plik.** Najprościej programem 7-Zip: prawy przycisk na pliku `.001`, potem 7-Zip → Wypakuj tutaj. Bez 7-Zip, w wierszu polecenia w folderze z plikami:
 
 ```bat
-copy /b MistOS-0.5-amd64.iso.0* MistOS-0.5-amd64.iso
+copy /b MistOS-0.5.iso.0* MistOS-0.5.iso
 ```
 
-Na Linuksie i Macu: `cat MistOS-0.5-amd64.iso.0* > MistOS-0.5-amd64.iso`
+Na Linuksie i Macu: `cat MistOS-0.5.iso.0* > MistOS-0.5.iso`
 
 **3. Uruchom.**
 
