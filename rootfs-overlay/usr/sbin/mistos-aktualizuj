@@ -1,13 +1,9 @@
 #!/bin/sh
-# Pomocnik MistUpdate (uruchamiany przez pkexec): sprawdz | instaluj [paczki] | plik SCIEZKA
+# Pomocnik MistUpdate (uruchamiany przez pkexec): sprawdz | instaluj | plik SCIEZKA
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a LC_ALL=C.UTF-8
 case "$1" in
 sprawdz)  exec apt-get -q -o APT::Update::Error-Mode=any -o DPkg::Lock::Timeout=120 update ;;
-instaluj)   # bez nazw wszystko; z nazwami tylko te paczki (i to, czego potrzebuja), nigdy nic nowego
-    shift; O="-q -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -o APT::Status-Fd=1"
-    [ $# -gt 0 ] || exec apt-get $O dist-upgrade
-    for p in "$@"; do case "$p" in ''|-*|*[!a-z0-9+.:-]*) echo "zla nazwa paczki: $p" >&2; exit 2 ;; esac; done
-    exec apt-get $O install --only-upgrade -- "$@" ;;
+instaluj) exec apt-get -q -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -o APT::Status-Fd=1 dist-upgrade ;;
 plik)   # aktualizacja MistOS z pliku .mistos: naglowek "MISTOS1", podpis Ed25519 (64 bajty), paczka
     # najpierw kopia, zeby nikt nie podmienil pliku po sprawdzeniu; bez poprawnego podpisu nic sie nie instaluje
     T=$(mktemp -d) || exit 1; trap 'rm -rf "$T"' EXIT; cp -- "$2" "$T/plik" || exit 1

@@ -4,8 +4,7 @@ C=/boot/grub/grub.cfg
 [ -w $C ] && grep -q "'MistOS GNU/Linux\|Advanced options for MistOS\|'Windows Boot Manager (on\|'UEFI Firmware Settings'" $C || exit 0
 LANG=; [ -r /etc/default/locale ] && . /etc/default/locale
 case "$LANG" in
-    # bez polskich liter: przy wlaczonym Secure Boot GRUB nie wczytuje czcionek
-    pl*) O='MistOS: opcje zaawansowane'; J='wersja'; N='tryb naprawy'; U='Ustawienia komputera (UEFI)';;
+    pl*) O='MistOS: opcje zaawansowane'; J='jądro'; N='tryb naprawy'; U='Ustawienia płyty głównej (UEFI)';;
     *) O='MistOS: advanced options'; J='kernel'; N='recovery mode'; U='UEFI Firmware Settings ';;
 esac
 T=$(mktemp /boot/grub/.menu.XXXXXX) || exit 0

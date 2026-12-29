@@ -12,11 +12,11 @@ PAMIEC = os.path.join(GLib.get_user_cache_dir(), 'mistos', 'miniatury'); STAN = 
 ATR = 'standard::*,time::modified,metadata::custom-icon,metadata::custom-icon-name,access::can-read'
 BEZ3D = os.environ.get('GSK_RENDERER') == 'cairo'
 CSS = '''
-.mist-wybor .boczny { background: alpha(currentColor, .035); } .mist-wybor .boczny row { border-radius: 10px; padding: 0 10px; min-height: 36px; margin: 1px 8px; } .mist-wybor .boczny row label { font-weight: 500; } .mist-wybor .boczny .dzial { font-size: 13px; font-weight: 700; opacity: .55; margin: 12px 18px 4px; }
+.mist-wybor .boczny { background: alpha(currentColor, .035); } .mist-wybor .boczny row { border-radius: 10px; padding: 0 10px; min-height: 36px; margin: 1px 8px; } .mist-wybor .boczny row label { font-weight: 500; } .mist-wybor .boczny .dzial { font-size: 12px; font-weight: 700; opacity: .55; margin: 12px 18px 4px; }
 .mist-wybor gridview { background: none; padding: 6px 10px 14px; } .mist-wybor gridview > child { padding: 8px 6px; border-radius: 14px; } .mist-wybor gridview > child:hover, .mist-wybor listview > row:hover { background: alpha(currentColor, .055); }
 .mist-wybor gridview > child:selected, .mist-wybor listview > row:selected { background: alpha(var(--accent-bg-color), .16); box-shadow: inset 0 0 0 2px var(--accent-bg-color); color: inherit; } .mist-wybor listview { background: none; padding: 0 10px 12px; } .mist-wybor listview > row { border-radius: 10px; padding: 4px 10px; min-height: 36px; }
 .mist-wybor .miniatura { border-radius: 9px; } .mist-wybor .nazwa { font-size: 13px; } .mist-wybor .film { background: rgba(0,0,0,.55); color: #fff; border-radius: 99px; padding: 6px; } .mist-wybor .sciezka button { padding: 3px 8px; min-height: 28px; font-weight: 500; border-radius: 8px; } .mist-wybor .sciezka button.teraz { font-weight: 700; } .mist-wybor .sciezka .miedzy { opacity: .4; }
-.mist-wybor .dol { padding: 10px 14px; border-top: 1px solid alpha(currentColor, .09); } .mist-wybor .bok-podglad { padding: 16px; border-left: 1px solid alpha(currentColor, .09); } .mist-wybor .bok-podglad .tytul { font-weight: 700; } .mist-wybor .drobne { font-size: 13px; opacity: .65; } .mist-wybor .kolumny { padding: 2px 20px 6px; } .mist-wybor .kolumny button { padding: 2px 6px; min-height: 24px; font-size: 13px; font-weight: 600; opacity: .7; }
+.mist-wybor .dol { padding: 10px 14px; border-top: 1px solid alpha(currentColor, .09); } .mist-wybor .bok-podglad { padding: 16px; border-left: 1px solid alpha(currentColor, .09); } .mist-wybor .bok-podglad .tytul { font-weight: 700; } .mist-wybor .drobne { font-size: 12.5px; opacity: .65; } .mist-wybor .kolumny { padding: 2px 20px 6px; } .mist-wybor .kolumny button { padding: 2px 6px; min-height: 24px; font-size: 12.5px; font-weight: 600; opacity: .7; }
 '''
 _css = [False]
 def zapisz_stan(**z):
@@ -189,10 +189,9 @@ class Okno(Adw.Window):
             return w
         if cel == 'zdjecia':
             K = GLib.UserDirectory; kat = list(dict.fromkeys(os.path.realpath(s) for k in (K.DIRECTORY_PICTURES, K.DIRECTORY_DOWNLOAD, K.DIRECTORY_DESKTOP, K.DIRECTORY_DOCUMENTS) if (s := GLib.get_user_special_dir(k)) and os.path.realpath(s) != os.path.realpath(GLib.get_home_dir()))); w = []; do = time.monotonic() + 6
-            dom = GLib.get_home_dir()   # z folderu domowego tylko to, co lezy w nim luzem
-            for g in [*kat, dom]:
+            for g in kat:
                 for r, d, p in os.walk(g):
-                    d[:] = [x for x in d if not x.startswith('.') and x not in ('node_modules', '__pycache__')] if g != dom and r[len(g):].count('/') < 5 else []
+                    d[:] = [x for x in d if not x.startswith('.') and x not in ('node_modules', '__pycache__')] if r[len(g):].count('/') < 5 else []
                     for x in p:
                         if x.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif', '.heic', '.avif', '.bmp', '.tif', '.tiff', '.jfif')) and not x.startswith('.'):
                             try: w.append((os.stat(os.path.join(r, x)).st_mtime, os.path.join(r, x)))
@@ -224,7 +223,7 @@ class Okno(Adw.Window):
         if isinstance(self.gdzie, str) and not self.b_szu.get_active() and self.sort == 'nazwa': w.sort(key=lambda p: getattr(p, 'kolej', 0), reverse=self.malej)   # najnowsze na poczatku
         else: w.sort(key=k, reverse=self.malej != (self.sort in ('czas', 'rozmiar') and False)); w.sort(key=lambda p: not p.kat)
         self.sklad.splice(0, self.sklad.get_n_items(), w)
-        if not w: self.pusto.set_icon_name('folder-open-symbolic'); self.pusto.set_title(_('Nic nie znaleziono') if self.b_szu.get_active() else _('Nie ma tu jeszcze zdjęć') if self.gdzie == 'zdjecia' else _('Pusto')); self.pusto.set_description(_('Tutaj pokażą się zdjęcia z Obrazów, Pobranych, Pulpitu i Dokumentów. Inny folder wybierzesz z lewej strony.') if self.gdzie == 'zdjecia' and not self.b_szu.get_active() else '' if not self.wszystko or self.kat_tryb else _('Są tu inne pliki, ale tego rodzaju nie można teraz wybrać.')); self.stos.set_visible_child_name('pusto')
+        if not w: self.pusto.set_icon_name('folder-open-symbolic'); self.pusto.set_title(_('Nic nie znaleziono') if self.b_szu.get_active() else _('Pusto')); self.pusto.set_description('' if not self.wszystko or self.kat_tryb else _('Są tu inne pliki, ale tego rodzaju nie można teraz wybrać.')); self.stos.set_visible_child_name('pusto')
         else: self.naglowki.set_visible(True); self.stos.set_visible_child_name(self.widok); z = next((n for n, p in enumerate(w) if self.zazn and p.f.equal(self.zazn)), -1) if self.zazn else -1; z >= 0 and self.wyb.select_item(z, True); GLib.idle_add(lambda: ((self.siatka if self.widok == 'siatka' else self.lista).scroll_to(max(0, z), Gtk.ListScrollFlags.FOCUS if self.tryb != 'zapis' and not self.b_szu.get_active() else Gtk.ListScrollFlags.NONE, None) if self.sklad.get_n_items() else None) and False)
         self.zaznaczono()
     def uklad(self, **z): [setattr(self, k, v) for k, v in z.items()]; 'ukryte' in z or zapisz_stan(sort=self.sort, malej=self.malej); self.pokaz()

@@ -161,36 +161,20 @@ def motyw(a):
     if not a or a[0].casefold() not in U.MOTYWY: print(T('Motywy: ', 'Themes: ') + ', '.join(U.MOTYWY)); return 0 if not a else 1
     U.zastosuj_motyw(a[0].casefold()); from gi.repository import Gio; Gio.Settings.sync(); return ok(U.MOTYWY[a[0].casefold()][0])
 GRUPY = ((('Programy', 'Apps'), ('install', 'remove', 'search', 'update')), (('Programowanie', 'Coding'), ('lib', 'unlib', 'run', 'new')), (('Komputer', 'Computer'), ('open', 'info', 'space', 'ip', 'clean', 'fix')), (('Reszta', 'More'), ('theme', 'ai', 'admin')))
-def po_polsku(k): return re.sub('NAME|FILE|TEXT|PATH|QUESTION|PAGE|TIME|MODE|LENGTH|FORMAT', lambda m: {'NAME': 'NAZWA', 'FILE': 'PLIK', 'TEXT': 'TEKST', 'PATH': 'ŚCIEŻKA', 'QUESTION': 'PYTANIE', 'PAGE': 'STRONA', 'TIME': 'CZAS', 'MODE': 'TRYB', 'LENGTH': 'DŁUGOŚĆ'}.get(m[0], m[0]), k) if PL else k
-def wiersze(kom):
-    for k, p, e in kom: k = po_polsku(k); n, _s, a = k.partition(' '); print('    ' + C('1;32', n) + (' ' + C('90', a) if a else '') + ' ' * max(1, 22 - len(k)) + T(p, e))
-def pomoc(a):
-    import polecenia as Q
-    co = (a[0] if a else '').casefold(); gr = Q.KLUCZ.get(co) or next((k for k, (pl, en) in Q.GRUPY.items() if co in (pl.casefold(), en.casefold())), None); obce = {'windows': 'Windows', 'win': 'Windows', 'mac': 'macOS', 'macos': 'macOS', 'steamos': 'SteamOS', 'steam': 'SteamOS'}.get(co)
-    if obce:
-        print('\n  ' + C('1', T(f'Znane z {obce}', f'Familiar from {obce}')) + C('90', '   ' + T('działają tak samo; obok nazwa w MistOS', 'they work the same; the MistOS name is next to them')) + '\n')
-        for n, (m, _f) in Q.OBCE[obce].items(): print('    ' + C('1;32', f'{n:<24}') + C('90', m))
-        print(); return 0
-    if gr or co == 'all':
-        for k, (pl, en) in Q.GRUPY.items():
-            if gr in (k, None): print('\n  ' + C('1;36', T(pl, en))); wiersze([x[1:4] for x in Q.P.values() if x[0] == k])
-        print(); return 0
-    if co in Q.P or co in [k.split()[0] for k, _p, _e in KOMENDY]: wiersze([x for x in KOMENDY + [x[1:4] for x in Q.P.values()] if x[0].split()[0] == co]); return 0
-    if o := next(((s, Q.OBCE[s][co][0]) for s in Q.OBCE if co in Q.OBCE[s]), None): print('    ' + C('1;32', co) + T(f'  znane z {o[0]}, w MistOS: ', f'  from {o[0]}, in MistOS: ') + C('1', o[1])); return 0
+def po_polsku(k): return re.sub('NAME|FILE|TEXT|PATH|QUESTION', lambda m: {'NAME': 'NAZWA', 'FILE': 'PLIK', 'TEXT': 'TEKST', 'PATH': 'ŚCIEŻKA', 'QUESTION': 'PYTANIE'}[m[0]], k) if PL else k
+def pomoc(_a):
     print('\n  ' + C('1', T('Proste komendy', 'Simple commands')) + C('90', '   ' + T('wpisz nazwę i naciśnij Enter', 'type a name and press Enter')))
     for (pl, en), naz in GRUPY:
         print('\n  ' + C('1;36', T(pl, en)))
-        wiersze([x for x in KOMENDY if x[0].split()[0] in naz])
-    import textwrap; szer = max(40, shutil.get_terminal_size().columns - 6); kl = {v: k for k, v in Q.KLUCZ.items()}
-    for k, (pl, en) in Q.GRUPY.items():
-        print('\n  ' + C('1;36', T(pl, en)) + C('90', f'   mist help {kl[k]}')); [print('    ' + C('32', l)) for l in textwrap.wrap('  '.join(x[1].split()[0] for x in Q.P.values() if x[0] == k), szer, break_on_hyphens=False)]
-    print('\n  ' + C('1;36', T('Znasz inny system?', 'Coming from another system?')) + '\n    ' + T('Działają też ', 'These work too: ') + C('32', 'dir  copy  del  ipconfig  tasklist  winget  pbcopy  brew') + T(' i inne.\n    Pełna lista: ', ' and more.\n    Full list: ') + C('1', 'mist help windows') + ', ' + C('1', 'mac') + ', ' + C('1', 'steamos'))
+        for k, p, e in KOMENDY:
+            k = po_polsku(k)
+            if k.split()[0] in naz: n, _s, a = k.partition(' '); print('    ' + C('1;32', n) + (' ' + C('90', a) if a else '') + ' ' * max(1, 20 - len(k)) + T(p, e))
     print('\n  ' + C('90', T('Pełne uprawnienia do systemu daje Terminal (Administrator): ', 'Full system rights are in the Administrator terminal: ')) + C('1', 'admin')); return 0
 def brak(n):
     n = os.path.basename(n); zna = {'node': 'node', 'npm': 'node', 'java': 'java', 'javac': 'java', 'gcc': 'c++', 'g++': 'c++', 'make': 'c++', 'pip': 'python', 'pip3': 'python', 'cargo': 'rust', 'rustc': 'rust', 'go': 'go', 'php': 'php', 'wine': 'wine', 'docker': 'docker'}
     if n in ('pip', 'pip3'): zle(T('Biblioteki Pythona instalujesz tak: ', 'Install Python libraries like this: ') + 'lib NAME'); return 127
     import difflib
-    import polecenia as Q; zn = set(CO) | set(Q.CO) | set(APT) | {'cd', 'exit', 'history', 'clear'}; [zn.update(os.listdir(k)) for k in os.environ.get('PATH', '').split(':') if os.path.isdir(k)]; bl = [] if n in zna or n in APT else sorted(x for x in zn if len(x) > 1 and sorted(x) == sorted(n))[:1] or difflib.get_close_matches(n, [x for x in zn if abs(len(x) - len(n)) < 2 and x[:1] == n[:1]], 1, .66)
+    zn = set(CO) | set(APT) | {'cd', 'exit', 'history', 'clear'}; [zn.update(os.listdir(k)) for k in os.environ.get('PATH', '').split(':') if os.path.isdir(k)]; bl = [] if n in zna or n in APT else sorted(x for x in zn if len(x) > 1 and sorted(x) == sorted(n))[:1] or difflib.get_close_matches(n, [x for x in zn if abs(len(x) - len(n)) < 2 and x[:1] == n[:1]], 1, .66)
     if bl: zle(T(f'Nie ma polecenia „{n}”.', f'Command “{n}” not found.') + T(' Chodziło o ', ' Did you mean ') + C('1;32', bl[0]) + '?'); return 127
     zle(T(f'Nie ma polecenia „{n}”.', f'Command “{n}” not found.') + (T(' Wpisz: ', ' Type: ') + C('1', f'install {zna.get(n, n)}') if n in zna or n in APT or jest_apt(n) else T(' Lista prostych komend: ', ' List of simple commands: ') + C('1', 'mist help'))); return 127
 def admin(_a):
@@ -201,8 +185,8 @@ CO = {'install': instaluj, 'get': instaluj, 'remove': usun, 'uninstall': usun, '
 def main():
     a = sys.argv[1:]
     if not a or a[0] in ('-h', '--help'): return pomoc([])
-    if a[0] == '--lista': import polecenia as Q; print(' '.join(dict.fromkeys([*CO, *Q.CO]))); return 0
-    if a[0] == '--komendy': import polecenia as Q; [print(po_polsku(k) + '\t' + T(p, e)) for k, p, e in KOMENDY + [x[1:4] for x in Q.P.values()]]; return 0
+    if a[0] == '--lista': print(' '.join(CO)); return 0
+    if a[0] == '--komendy': [print(po_polsku(k) + '\t' + T(p, e)) for k, p, e in KOMENDY]; return 0
     if a[0] == '--brak': return brak(a[1] if len(a) > 1 else '')
     if a[0] == '--sudo': return zle(T('Zwykły Terminal ma ograniczone sudo. To polecenie uruchom w Terminalu (Administrator). Wpisz: ', 'The regular terminal has limited sudo. Run this in the Administrator terminal. Type: ') + C('1', 'admin'))
     if a[0] == '--powitanie':
@@ -210,8 +194,7 @@ def main():
         else: info([], True); print('\n  ' + C('90', T('Spróbuj', 'Try')) + '  ' + C('90', ' · ').join(C('32', x) for x in ('install python', 'run test.py', 'update', T('mist help', 'mist help'))) + '\n')
         return 0
     f = CO.get(a[0])
-    if not f: import polecenia as Q; f = Q.CO.get(a[0].casefold())
-    if not f: zle(T(f'Nie znam komendy „{a[0]}”.', f'Unknown command “{a[0]}”.') + T(' Lista: ', ' List: ') + C('1', 'mist help')); return 2
+    if not f: zle(T(f'Nie znam komendy „{a[0]}”.', f'Unknown command “{a[0]}”.')); pomoc([]); return 2
     return f(a[1:]) or 0
 if __name__ == '__main__':
     try: sys.exit(main())

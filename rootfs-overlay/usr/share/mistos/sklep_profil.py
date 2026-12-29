@@ -1,18 +1,17 @@
 """Strony profilu w MistStore: logowanie, poziom, osiagniecia i statystyki. Kazda funkcja dostaje okno sklepu."""
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
-import subprocess
 import ikony_flathub
 import profil
 from tlumaczenia import _
 from wspolne import IkonaProgramu, blad, kafelek, na_okno, Wybor
 
 BARWY = {'morski': '#2f9e9b', 'niebieski': '#3b82e0', 'fiolet': '#8659d6', 'roz': '#d6568f', 'pomarancz': '#e67e34', 'zielony': '#37a35d', 'czerwony': '#d94a52', 'zolty': '#d3a019', 'szary': '#74777e'}
-STYL = ''.join(f'.mist .aw-{n} > avatar {{ background-image: none; background-color: {k}; color: #fff; }} .mist button.aw-wybor.aw-{n} {{ background: {k}; }}\n' for n, k in BARWY.items()) + '''
+STYL = ''.join(f'.mist avatar.aw-{n} {{ background-image: none; background-color: {k}; color: #fff; }} .mist button.aw-wybor.aw-{n} {{ background: {k}; }}\n' for n, k in BARWY.items()) + '''
 .mist button.aw-wybor { min-width: 30px; min-height: 30px; padding: 0; border-radius: 99px; } .mist button.aw-wybor:checked { box-shadow: 0 0 0 3px var(--dialog-bg-color), 0 0 0 5px var(--window-fg-color); }
 .sklep button.konto { padding: 8px 10px; margin: 6px 8px 10px; border-radius: 14px; background: transparent; font-weight: 400; } .sklep button.konto:hover { background: alpha(currentColor, .07); } .sklep button.konto.tu { background: alpha(currentColor, .11); }
 .sklep .plakietka { padding: 14px 16px; border-radius: 16px; background: var(--card-bg-color); border: 1px solid alpha(currentColor, .08); } .sklep .plakietka-liczba { font-size: 21px; font-weight: 700; letter-spacing: -.4px; }
-.sklep .okladka-gry { border-radius: 8px; margin: 6px 0; } .sklep .poziom { background: #1d1d1f; color: #fff; border-radius: 99px; padding: 2px 11px; font-size: 13px; font-weight: 700; } .sklep .osiagniecie { padding: 13px 14px; border-radius: 16px; background: var(--card-bg-color); border: 1px solid alpha(currentColor, .08); }
-.sklep .osiagniecie.zamkniete .kafelek { background: alpha(currentColor, .13); color: alpha(currentColor, .55); } .sklep .osiagniecie.zamkniete .karta-nazwa { opacity: .75; } .sklep .punkty { font-size: 13px; font-weight: 700; color: #c08a10; }
+.sklep .poziom { background: #1d1d1f; color: #fff; border-radius: 99px; padding: 2px 11px; font-size: 12.5px; font-weight: 700; } .sklep .osiagniecie { padding: 13px 14px; border-radius: 16px; background: var(--card-bg-color); border: 1px solid alpha(currentColor, .08); }
+.sklep .osiagniecie.zamkniete .kafelek { background: alpha(currentColor, .13); color: alpha(currentColor, .55); } .sklep .osiagniecie.zamkniete .karta-nazwa { opacity: .75; } .sklep .punkty { font-size: 12.5px; font-weight: 700; color: #c08a10; }
 .sklep .osiagniecie .kafelek { min-width: 46px; min-height: 46px; border-radius: 13px; } .sklep .osiagniecie progressbar > trough, .sklep .osiagniecie progressbar > trough > progress { min-height: 5px; }
 '''
 def etykieta(t, *klasy, **kw): l = Gtk.Label(label=t, xalign=0, **kw); [l.add_css_class(k) for k in klasy]; return l
@@ -56,7 +55,7 @@ def edytuj(okno, p=None):
         while miejsce.get_first_child(): miejsce.remove(miejsce.get_first_child())
         a = awatar({'nick': nick.get_text() or '?', 'kolor': stan['kolor'], 'id': (p or {}).get('id') if stan['zdjecie'] is False else None}, 92)
         if stan['zdjecie']: a.set_custom_image(Gdk.Texture.new_from_filename(stan['zdjecie']))
-        miejsce.append(a); wl = bool(stan['zdjecie']) or stan['zdjecie'] is False and bool(p and profil.zdjecie(p['id'])); k.set_visible(not wl); c.set_visible(wl)   # kolor tla ma sens tylko bez wlasnego zdjecia
+        miejsce.append(a)
     def wybierz(_x):
         f = Gtk.FileFilter(name=_('Zdjęcia')); [f.add_mime_type(m) for m in ('image/png', 'image/jpeg', 'image/webp')]
         def koniec(o, r):
@@ -138,50 +137,17 @@ def siatka(okno, v, lista):
         elif o['cel'] > 1 and not tajne: q = Gtk.Box(spacing=9, margin_top=3); q.append(Gtk.ProgressBar(fraction=o['ile'] / o['cel'], hexpand=True, valign=Gtk.Align.CENTER)); q.append(etykieta(f'{int(o["ile"])} / {o["cel"]}', 'karta-dol')); t.append(q)
         b.append(t); f.append(Gtk.FlowBoxChild(child=b, focusable=False))
     return f
-def okladka(g, sz, wys):
-    from gi.repository import GdkPixbuf
-    try:
-        b = GdkPixbuf.Pixbuf.new_from_file(g['okladka']) if g['okladka'] else None; o = Gtk.Overlay(child=Gtk.Box(width_request=sz, height_request=wys), overflow=Gtk.Overflow.HIDDEN, css_classes=['okladka-gry'], valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER) if b else None
-        if b: k = max(sz * 2 / b.get_width(), wys * 2 / b.get_height()); o.add_overlay(Gtk.Picture(paintable=Gdk.Texture.new_for_pixbuf(b.scale_simple(max(1, round(b.get_width() * k)), max(1, round(b.get_height() * k)), GdkPixbuf.InterpType.BILINEAR)), content_fit=Gtk.ContentFit.COVER)); return o
-    except GLib.Error: pass   # uszkodzony obrazek: zwykla ikona
-    k = kafelek('input-gaming-symbolic', 'niebieski'); k.set_pixel_size(26); k.set_size_request(sz, sz); return k
-def z_gier(okno, m):
-    """Osiagniecia z gier Steam; pliki czytaja sie w tle, bo biblioteka moze miec setki gier."""
-    import threading, steam_gry as S; kr = Adw.Spinner(width_request=32, height_request=32, margin_top=30, halign=Gtk.Align.CENTER); m.append(kr)
-    def pokaz(gry):
-        if kr.get_parent() is not m: return
-        m.remove(kr); z = [g for g in gry if g['wszystkie']]
-        if not gry:
-            s = Adw.StatusPage(icon_name='input-gaming-symbolic', title=_('Brak gier ze Steam') if S.jest() else _('Tu pojawią się osiągnięcia z gier'), description=_('Zaloguj się w Steam i zainstaluj grę. Osiągnięcia pokażą się po otwarciu jej strony w bibliotece Steam.')); b = Gtk.Button(label=_('Otwórz Steam') if S.jest() else _('Zainstaluj Steam'), halign=Gtk.Align.CENTER, css_classes=['pill', 'suggested-action']); b.connect('clicked', lambda _x: subprocess.Popen(['sh', '-c', 'command -v steam >/dev/null && exec steam || exec flatpak run com.valvesoftware.Steam'], start_new_session=True) if S.jest() else okno.otworz('com.valvesoftware.Steam')); s.set_child(b); m.append(s); return
-        plakietki(okno, m, [('trophy-symbolic', 'zolty', _('Osiągnięcia w grach'), f"{sum(g['zdobyte'] for g in z)} / {sum(g['wszystkie'] for g in z)}"), ('starred-symbolic', 'fiolet', _('Gry ukończone w 100%'), sum(g['zdobyte'] == g['wszystkie'] for g in z)), ('preferences-system-time-symbolic', 'niebieski', _('Czas w grach Steam'), profil.godziny(60 * sum(g['minuty'] for g in gry)))]); l = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list']); m.append(l)
-        for g in gry:
-            r = Adw.ActionRow(title=GLib.markup_escape_text(g['nazwa']), subtitle=GLib.markup_escape_text(profil.godziny(g['minuty'] * 60) + (' · ' + kiedy_uzyty(g['ostatnio']) if g['ostatnio'] else '')), activatable=bool(g['lista'])); r.add_prefix(okladka(g, 40, 56)); q = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5, valign=Gtk.Align.CENTER, width_request=150)
-            if g['wszystkie']: q.append(etykieta(f"{g['zdobyte']} / {g['wszystkie']}", 'karta-dol', halign=Gtk.Align.END)); q.append(Gtk.ProgressBar(fraction=min(1, g['zdobyte'] / g['wszystkie'])))
-            else: q.append(etykieta(_('Bez osiągnięć'), 'karta-dol', halign=Gtk.Align.END))
-            r.add_suffix(q); g['lista'] and r.add_suffix(Gtk.Image(icon_name='go-next-symbolic')); r.connect('activated', lambda _x, g=g: jedna_gra(okno, g)); l.append(r)
-        m.append(etykieta(_('Dane pochodzą z plików Steam na tym komputerze. Lista odświeża się, gdy otworzysz stronę gry w bibliotece Steam.'), 'karta-dol', wrap=True))
-    def praca(): w = S.gry(); na_okno(lambda: pokaz(w) and False)
-    threading.Thread(target=praca, daemon=True).start()
-def jedna_gra(okno, g):
-    d = Adw.Dialog(title=g['nazwa'], content_width=620, content_height=640); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_start=18, margin_end=18, margin_top=6, margin_bottom=20); h = Gtk.Box(spacing=16); h.append(okladka(g, 74, 110)); t = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, valign=Gtk.Align.CENTER, hexpand=True); t.append(etykieta(g['nazwa'], 'title-2', wrap=True)); t.append(etykieta(_('Zdobyte: {} z {}').format(g['zdobyte'], g['wszystkie']) + ' · ' + profil.godziny(g['minuty'] * 60), 'dim-label')); t.append(Gtk.ProgressBar(fraction=min(1, g['zdobyte'] / max(1, g['wszystkie'])))); h.append(t); v.append(h); l = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list']); v.append(l)
-    for o in g['lista']:
-        op = _('Ukryte osiągnięcie') if o['ukryte'] else o['opis']; dol = [_('Zdobyte: {}').format(kiedy_uzyty(o['kiedy']))] if o['ma'] and o['kiedy'] else []; o['procent'] and dol.append(_('Ma je {}% graczy').format(f"{o['procent']:.1f}".replace('.', ','))); r = Adw.ActionRow(title=GLib.markup_escape_text(o['nazwa']), subtitle=GLib.markup_escape_text('\n'.join(x for x in (op, ' · '.join(dol)) if x))); r.add_prefix(kafelek('trophy-symbolic', 'zolty' if o['ma'] else 'szary'))
-        if o['postep'] and not o['ma']: r.add_suffix(etykieta(f"{o['postep'][0]:g} / {o['postep'][1]:g}", 'karta-dol', valign=Gtk.Align.CENTER))
-        l.append(r)
-    w = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=v, hscrollbar_policy=Gtk.PolicyType.NEVER)); w.add_top_bar(Adw.HeaderBar()); d.set_child(w); d.present(okno)
 def strona_osiagniecia(okno):
     p = profil.aktywny()
     if not p: strona_logowania(okno); return
-    s = profil.stan(p['id']); w = s['osiagniecia']; zd = [o for o in w if o['kiedy']]; v = okno.kolumna(); okno.naglowek(v, _('Osiągnięcia'), _('Zdobyte: {} z {} · {} pkt').format(len(zd), len(w), sum(o['punkty'] for o in zd)), glowny=True); pas = Gtk.ProgressBar(fraction=len(zd) / max(1, len(w))); v.append(pas)
+    s = profil.stan(p['id']); w = s['osiagniecia']; zd = [o for o in w if o['kiedy']]; v = okno.kolumna(); okno.naglowek(v, _('Osiągnięcia'), _('Zdobyte: {} z {} · {} pkt').format(len(zd), len(w), sum(o['punkty'] for o in zd)), glowny=True); v.append(Gtk.ProgressBar(fraction=len(zd) / max(1, len(w))))
     r = Adw.WrapBox(child_spacing=8, line_spacing=8); v.append(r); m = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14); v.append(m); przy = {}
     def uloz(k):
         for n, b in przy.items(): b.set_active(n == k)
         while m.get_first_child(): m.remove(m.get_first_child())
-        pas.set_visible(k != 'gry')
-        if k == 'gry': z_gier(okno, m); return
         for g, n in profil.spis()[1]:
             l = [o for o in w if o['grupa'] == g and (k == 'wszystkie' or bool(o['kiedy']) == (k == 'zdobyte'))]
             if l: m.append(etykieta(f'{n}', 'dzial', margin_top=6)); siatka(okno, m, sorted(l, key=lambda o: not o['kiedy']))
         if not m.get_first_child(): m.append(etykieta(_('Tu jeszcze nic nie ma.'), 'dim-label'))
-    for k, n in (('gry', _('Z gier')), ('wszystkie', 'MistOS'), ('zdobyte', _('Zdobyte')), ('reszta', _('Do zdobycia'))): b = Gtk.ToggleButton(label=n); b.add_css_class('zakladka'); b.connect('clicked', lambda _x, k=k: uloz(k)); przy[k] = b; r.append(b)
-    import steam_gry; uloz('gry' if steam_gry.jest() else 'wszystkie'); okno.ustaw(v, 900)
+    for k, n in (('wszystkie', _('Wszystkie')), ('zdobyte', _('Zdobyte')), ('reszta', _('Do zdobycia'))): b = Gtk.ToggleButton(label=n); b.add_css_class('zakladka'); b.connect('clicked', lambda _x, k=k: uloz(k)); przy[k] = b; r.append(b)
+    uloz('wszystkie'); okno.ustaw(v, 900)

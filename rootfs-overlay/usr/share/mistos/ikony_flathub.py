@@ -1,5 +1,6 @@
 """Oficjalne ikony programow z Flathub (te same, ktore pokazuja sklepy z aplikacjami), z pamiecia podreczna."""
 import json, os, re, shutil, subprocess, threading, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from gi.repository import GLib
 
 KATALOG = os.path.join(GLib.get_user_cache_dir(), 'mistos', 'ikony')
@@ -50,7 +51,6 @@ def pobierz(identy, gotowa, adresy=None):
         if p: gotowa(i, p)
         return bool(p)
     def praca():
-        from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(5) as e: list(e.map(jedna, identy))
         zostalo = [i for i in brak if not druga(i)]
         if zostalo:

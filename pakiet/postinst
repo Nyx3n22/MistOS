@@ -69,9 +69,7 @@ universal-access ulatwienia mistos-ulatwienia
 printers drukarki mistos-drukarki
 system system org.gnome.Settings
 about system org.gnome.Settings
-datetime czas preferences-system-time
-online-accounts konta mistos-konta
-users konta mistos-konta
+datetime system org.gnome.Settings
 PAN
 [ ! -e /usr/share/applications/steam.desktop ] || sed 's/^Name=.*/Name=Steam/; /^Name\[/d' /usr/share/applications/steam.desktop > $L/steam.desktop
 # techniczne narzedzia nie zasmiecaja listy programow
@@ -112,7 +110,7 @@ if [ ! -e /var/lib/mistos-uslugi ]; then   # raz: pozniejsze zmiany administrato
     [ ! -e /etc/clamav/freshclam.conf ] || sed -i 's/^TestDatabases yes/TestDatabases no/' /etc/clamav/freshclam.conf   # probne wczytanie bazy bierze ponad 1 GB pamieci; podpis i tak jest sprawdzany
     touch /var/lib/mistos-uslugi
 fi
-systemctl enable mistos-wydajnosc.service mistos-miejsce.service mistos-ekran.service mistos-rozgrzewka.service >/dev/null 2>&1 || true
+systemctl enable mistos-wydajnosc.service mistos-miejsce.service mistos-ekran.service >/dev/null 2>&1 || true
 # VirtualBox: obraz na cale okno; dziala tylko w maszynie VirtualBox (warunek w usludze)
 systemctl mask virtualbox-guest-utils.service >/dev/null 2>&1 || true
 systemctl enable mistos-virtualbox.service >/dev/null 2>&1 || true

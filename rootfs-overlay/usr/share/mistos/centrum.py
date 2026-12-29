@@ -11,11 +11,12 @@ try: from indeks_ustawien import INDEKS
 except ImportError: INDEKS = ()
 import flatpaki
 import ikony_flathub
-import centrum_strony
+import panele
 import silnik_ai
 import styl
 import profil
 from fale import FaleTlo
+from personalizacja import Personalizacja, karty_ukladow, kolory
 from tlumaczenia import _, EN
 from wspolne import LEKKO, IkonaProgramu, Strona, lista, opisz, przelacznik, zapytaj_ai, blad, dociagnij_ikony, kafelek, na_okno, tekst, w_tle, Wybor
 
@@ -87,16 +88,16 @@ class Jezyk(Adw.NavigationPage):
             else: pierwszy = c
             c.connect('toggled', lambda c, j=j: c.get_active() and self.ustaw(j)); r.add_suffix(c); r.set_activatable_widget(c); lb.append(r)
         lb.set_filter_func(lambda r: self.szukaj.get_text().strip().casefold() in r.dane); self.szukaj.connect('search-changed', lambda _w: lb.invalidate_filter())
-        if naglowek:   # krok powitania: bez wlasnego paska i tytulu, samo szukanie i lista
-            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14); v.append(self.szukaj); v.append(Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True, child=lb))
-            self.pasek = Adw.Banner(); self.dymki = Adw.ToastOverlay(child=v); self.set_child(self.dymki); return
-        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=2, margin_bottom=24, margin_start=12, margin_end=12)
-        g = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2); [g.append(x) for x in (Gtk.Label(label=_('Język'), xalign=0, css_classes=['strona-tytul']), Gtk.Label(label=_('Prawie 50 języków, także bez internetu'), xalign=0, css_classes=['strona-opis']))]; v.append(g)
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=14, margin_bottom=24, margin_start=14, margin_end=14)
+        if naglowek: self.gorny(v)
+        else: g = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2); [g.append(x) for x in (Gtk.Label(label=_('Język'), xalign=0, css_classes=['strona-tytul']), Gtk.Label(label=_('Prawie 50 języków, także bez internetu'), xalign=0, css_classes=['strona-opis']))]; v.append(g)
         v.append(self.szukaj); v.append(lb)
         self.pasek = Adw.Banner(title=_('Zmiana zadziała po ponownym zalogowaniu'), button_label=_('Wyloguj'))
         self.pasek.connect('button-clicked', lambda _w: subprocess.Popen(['gnome-session-quit', '--logout']))
-        self.dymki = Adw.ToastOverlay(child=Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, child=Adw.Clamp(child=v, maximum_size=600)))
-        w = Adw.ToolbarView(content=self.dymki); w.add_top_bar(Adw.HeaderBar(show_title=False)); w.add_top_bar(self.pasek); self.set_child(w)
+        self.dymki = Adw.ToastOverlay(child=Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, child=Adw.Clamp(child=v, maximum_size=560)))
+        w = Adw.ToolbarView(content=self.dymki); w.add_top_bar(Adw.HeaderBar()); w.add_top_bar(self.pasek); self.set_child(w)
+    @staticmethod
+    def gorny(v): lo = Gtk.Image(icon_name='mistos', pixel_size=96); lo.add_css_class('wskok'); v.append(lo); v.append(tekst('Choose your language', 'powitanie'))
     @staticmethod
     def obecny(): return (os.environ.get('LC_ALL') or os.environ.get('LC_MESSAGES') or os.environ.get('LANG') or 'pl_PL').split('.')[0]
     def ustaw(self, j):
@@ -115,26 +116,26 @@ class Jezyk(Adw.NavigationPage):
 
 # ---------------------------------------------------------------- Sterowniki
 class Sterowniki(Strona):
-    """Podsumowanie sprzetu; szczegoly i instalowanie sterownikow sa w Menedzerze urzadzen."""
     def __init__(self):
-        super().__init__(_('Urządzenia i sterowniki'), _('Sprzęt w tym komputerze i jego sterowniki')); self.zakladka('glowna', ''); g = Adw.PreferencesGroup(); self.st = Adw.ActionRow(title=_('Sprawdzam sprzęt…')); self.zn = kafelek('computer-symbolic', 'szary'); self.st.add_prefix(self.zn); g.add(self.st)
-        o = Gtk.Button(label=_('Menedżer urządzeń'), valign=Gtk.Align.CENTER, css_classes=['suggested-action']); o.connect('clicked', lambda _x: self.menedzer()); self.st.add_suffix(o); self.s.add(g); self.g = Adw.PreferencesGroup(title=_('Twój sprzęt'), visible=False); self.s.add(self.g)
-        threading.Thread(target=self.licz, daemon=True).start()
-    def menedzer(self, *a): subprocess.Popen(['mistos-urzadzenia', *a], start_new_session=True)
-    def licz(self):
-        import urzadzenia_dane as D
-        try: w = list(D.spis())
-        except (OSError, ValueError): w = []
-        na_okno(self.pokaz, D, w)
-    def pokaz(self, D, w):
-        zle = [u for u in w if u.stan == 'brak']; nv = any('nvidia' in (u.opis + u.nazwa).casefold() for u in w if u.dzial == 'grafika') and not os.path.exists('/proc/driver/nvidia/version'); ok = not zle and not nv
-        self.zn.set_from_icon_name('emblem-ok-symbolic' if ok else 'dialog-warning-symbolic'); self.zn.remove_css_class('bg-szary'); self.zn.add_css_class('bg-zielony' if ok else 'bg-pomarancz')
-        self.st.set_title(_('Wszystko ma sterowniki') if ok else _('Karta NVIDIA czeka na sterownik producenta') if nv else _('Bez sterownika: {}').format(len(zle))); self.st.set_subtitle(_('Sterowniki AMD, Intel i większości sprzętu są już w systemie') if ok else _('Zainstalujesz go jednym przyciskiem w Menedżerze urządzeń') if nv else GLib.markup_escape_text(', '.join(u.nazwa for u in zle[:3])))
-        for k, n, ik, kol in D.DZIALY:
-            u = [x for x in w if x.dzial == k]
-            if not u: continue
-            r = Adw.ActionRow(title=_(n), subtitle=GLib.markup_escape_text(', '.join(dict.fromkeys(x.nazwa for x in u[:3])) + (f' +{len(u) - 3}' if len(u) > 3 else '')), subtitle_lines=1, activatable=True); r.add_prefix(kafelek(ik, kol)); r.add_suffix(Gtk.Image(icon_name='go-next-symbolic')); r.connect('activated', lambda _x, k=k: self.menedzer(k)); self.g.add(r)
-        self.g.set_visible(bool(w))
+        super().__init__(_('Sterowniki'), _('Karta graficzna i urządzenia'))
+        self.st = Adw.StatusPage(icon_name='mistos-sterowniki', title=_('Sprawdzam kartę graficzną…')); self.stos.add_named(self.st, 'st')
+        w_tle([['lspci', '-nn']], self.wynik)
+    def wynik(self, ok, _x):
+        try: karty = [l.split(': ', 1)[1] for l in subprocess.run(['lspci'], capture_output=True, text=True).stdout.splitlines() if any(k in l for k in ('VGA compatible', '3D controller', 'Display controller'))]
+        except (OSError, IndexError): karty = []
+        opis = GLib.markup_escape_text('\n'.join(karty) or _('Nie wykryto karty graficznej'))
+        if not any('NVIDIA' in k for k in karty):
+            self.st.set_title(_('Nic nie trzeba instalować')); self.st.set_description(opis + _('\n\nSterowniki AMD i Intel są już w systemie.')); return
+        self.st.set_title(_('Wykryto kartę NVIDIA')); self.st.set_description(opis + _('\n\nSterownik producenta poprawia wydajność w grach. Potrzebny jest internet i ponowne uruchomienie komputera.'))
+        b = Gtk.Button(label=_('Zainstaluj sterownik'), halign=Gtk.Align.CENTER); b.add_css_class('pill'); b.add_css_class('suggested-action')
+        if os.path.exists('/cdrom/casper'): b.set_sensitive(False); b.set_label(_('Najpierw zainstaluj MistOS na dysku'))
+        def klik(_x):
+            b.set_sensitive(False); b.set_label(_('Instaluję, to potrwa kilka minut…'))
+            def koniec(ok, log):
+                b.set_label(_('Gotowe. Uruchom komputer ponownie') if ok else _('Spróbuj ponownie')); b.set_sensitive(not ok)
+                if not ok: blad(self, _('Nie udało się zainstalować'), log or _('Przerwano.'))
+            w_tle([['pkexec', '/usr/sbin/mistos-nvidia']], koniec)
+        b.connect('clicked', klik); self.st.set_child(b)
 
 # ---------------------------------------------------------------- Ochrona (ClamAV)
 KWARANTANNA = os.path.join(GLib.get_user_data_dir(), 'mistos', 'kwarantanna')
@@ -237,7 +238,7 @@ class Aktualizacje(Strona):
         for x in (self.znak, v, self.b): b.append(x)
         g.add(b); self.pasek = Gtk.ProgressBar(margin_top=14, visible=False); g.add(self.pasek); self.s.add(g)
         self.gn = Adw.PreferencesGroup(title=_('Co nowego w MistOS'), visible=False); self.nowosci = Gtk.Label(xalign=0, wrap=True, selectable=True, margin_top=14, margin_bottom=14, margin_start=16, margin_end=16); self.gn.add(Adw.PreferencesRow(activatable=False, child=self.nowosci)); self.s.add(self.gn)
-        self.gl = Adw.PreferencesGroup(title=_('Dostępne aktualizacje'), visible=False); self.s.add(self.gl)
+        self.gl = Adw.PreferencesGroup(visible=False); self.dost = Adw.ExpanderRow(title=_('Dostępne aktualizacje')); self.dost.add_prefix(kafelek('software-update-available-symbolic', 'pomarancz')); self.gl.add(self.dost); self.s.add(self.gl)
         # wiecej opcji
         g = Adw.PreferencesGroup(title=_('Więcej opcji')); self.s.add(g); self.wcz = opisz(przelacznik(_('Dostawaj nowości od razu'), '', os.path.exists(self.WCZESNIEJ), lambda a: self.root(self.wcz, 'wczesniej-wlacz' if a else 'wczesniej-wylacz', lambda: os.path.exists(self.WCZESNIEJ), a), ik=('mistos-megafon-symbolic', 'niebieski')), _('Instaluj same wszystkie poprawki i ulepszenia, a nie tylko bezpieczeństwo')); g.add(self.wcz)
         self.wst = Adw.ActionRow(title=_('Wstrzymaj aktualizacje')); self.wst.add_prefix(kafelek('media-playback-pause-symbolic', 'zolty')); self.wstb = Gtk.MenuButton(valign=Gtk.Align.CENTER, popover=self.wybor_daty(), child=Adw.ButtonContent(icon_name='x-office-calendar-symbolic', label=_('Wybierz datę'))); self.wznow = Gtk.Button(label=_('Wznów'), valign=Gtk.Align.CENTER); self.wznow.connect('clicked', lambda _x: self.wstrzymaj(None)); self.wst.add_suffix(self.wstb); self.wst.add_suffix(self.wznow); g.add(self.wst); self.pokaz_wstrzymanie()
@@ -341,38 +342,21 @@ class Aktualizacje(Strona):
             na_okno(self.wynik, siec, lista, flat, now)
         threading.Thread(target=praca, daemon=True).start()
     def wynik(self, siec, lista, flat, now):
-        self.wyczysc(); n = len(lista) + len(flat)
+        for r in self.wiersze: self.dost.remove(r)
+        self.wiersze = []; n = len(lista) + len(flat)
         if not n and siec: self.pokaz(_('System jest aktualny'), _('Ostatnie sprawdzenie: przed chwilą'), 'object-select-symbolic', 'zielony', _('Sprawdź ponownie'), self.sprawdz)
         elif not n: self.pokaz(_('Nie udało się sprawdzić'), _('Sprawdź połączenie z internetem i spróbuj ponownie.'), 'network-offline-symbolic', 'szary', _('Spróbuj ponownie'), self.sprawdz)
-        else: self.pokaz(_('Dostępne aktualizacje') + f': {n}', _('Najpierw zainstaluj MistOS na dysku') if self.live else _('Możesz dalej korzystać z komputera'), 'software-update-available-symbolic', 'pomarancz', None if self.live else _('Zainstaluj wszystko'), self.zaznaczone)
+        else: self.pokaz(_('Dostępne aktualizacje') + f': {n}', _('Najpierw zainstaluj MistOS na dysku') if self.live else _('Możesz dalej korzystać z komputera'), 'software-update-available-symbolic', 'pomarancz', None if self.live else _('Zainstaluj wszystko'), self.instaluj)
         self.flat = bool(flat); self.gn.set_visible(bool(now)); self.nowosci.set_label(now)
-        grupa = lambda p: 0 if p[0] == 'mistos-system' else 1 if '-security' in p[3] else 2; bz = [p for p in lista if grupa(p) == 1]; sk = [p for p in lista if grupa(p) == 2]; ile_w = lambda k: _('Pozycje: {}').format(k)
-        for p in lista:
-            if grupa(p) == 0: self.pozycja('p', p[0], 'MistOS ' + p[2], _('Nowa wersja systemu'), Gtk.Image(icon_name='mistos', pixel_size=36))
-        for f in flat: im = IkonaProgramu(kafelek('application-x-executable-symbolic', 'fiolet'), f[0], 34); self.pozycja('f', f[0], (f + [''])[1] or f[0], _('Program') + (f' · {f[2]}' if len(f) > 2 and f[2] else ''), im)
-        for pl, n_, o, ik in ((bz, _('Poprawki bezpieczeństwa'), _('Najlepiej instalować od razu'), ('security-high-symbolic', 'zielony')), (sk, _('Składniki systemu'), _('Poprawki i ulepszenia Ubuntu'), ('package-x-generic-symbolic', 'niebieski'))):
-            if not pl: continue
-            e = Adw.ExpanderRow(title=n_, subtitle=f'{ile_w(len(pl))} · {o}'); c = Gtk.CheckButton(active=True, valign=Gtk.Align.CENTER, tooltip_text=_('Zaznacz albo odznacz wszystkie')); e.add_prefix(c); e.add_prefix(kafelek(*ik)); self.gl.add(e); self.wiersze.append(e); dzieci = []
-            for p in pl: dzieci.append(self.pozycja('p', p[0], p[0], f'{p[1] or "–"} → {p[2]}', None, e))
-            c.connect('toggled', lambda c, d=dzieci: [x.set_active(c.get_active()) for x in d])
-        self.gl.set_visible(bool(self.wiersze)); self.policz()
-    wybor = ()
-    def wyczysc(self):
-        for r in self.wiersze: self.gl.remove(r)
-        self.wiersze = []; self.wybor = []
-    def pozycja(self, rodz, ident, nazwa, opis, ikona, rodzic=None):
-        """Jedna aktualizacja: mozna ja odznaczyc albo zainstalowac od razu, bez pozostalych."""
-        r = Adw.ActionRow(title=GLib.markup_escape_text(nazwa), subtitle=GLib.markup_escape_text(opis)); ikona and r.add_prefix(ikona); c = Gtk.CheckButton(active=True, valign=Gtk.Align.CENTER); r.add_prefix(c); r.set_activatable_widget(c); b = Gtk.Button(label=_('Aktualizuj'), valign=Gtk.Align.CENTER, sensitive=not self.live, css_classes=['flat'] if rodzic else []); b.connect('clicked', lambda _x: self.instaluj(tylko=[(rodz, ident)])); r.add_suffix(b); c.connect('toggled', lambda _c: self.policz()); self.wybor.append((rodz, ident, c))
-        if rodzic: rodzic.add_row(r)
-        else: self.gl.add(r); self.wiersze.append(r)
-        return c
-    def policz(self):
-        n = sum(c.get_active() for _r, _i, c in self.wybor); wsz = n == len(self.wybor)
-        if self.wybor and not self.live: self.b.set_label(_('Zainstaluj wszystko') if wsz else _('Zainstaluj zaznaczone: {}').format(n)); self.b.set_sensitive(n > 0)
-    def zaznaczone(self): w = [(r, i) for r, i, c in self.wybor if c.get_active()]; self.instaluj(tylko=None if len(w) == len(self.wybor) else w)
-    def instaluj(self, plik=None, tylko=None):
-        """plik: podpisany .mistos; tylko: [(rodzaj, nazwa)] zamiast wszystkiego."""
-        paczki = [i for r, i in tylko or () if r == 'p']; flaty = [i for r, i in tylko or () if r == 'f']; self.gl.set_sensitive(False); self.b.set_sensitive(True); self.pokaz(_('Instaluję aktualizacje…'), _('Nie wyłączaj komputera'), 'folder-download-symbolic', 'niebieski', praca=True); self.pasek.set_fraction(0); GLib.timeout_add(110, self.puls)
+        grupa = lambda p: 0 if p[0] == 'mistos-system' else 1 if '-security' in p[3] else 2
+        opisy = {0: (_('Nowa wersja MistOS'), 'mistos', None), 1: (_('Poprawka bezpieczeństwa'), 'security-high-symbolic', 'zielony'), 2: (_('Składnik systemu'), 'package-x-generic-symbolic', 'niebieski')}
+        for p in sorted(lista, key=grupa)[:60]:
+            o, i, k = opisy[grupa(p)]; r = Adw.ActionRow(title='MistOS ' + p[2] if grupa(p) == 0 else p[0], subtitle=GLib.markup_escape_text(o if grupa(p) == 0 else f'{o} · {p[1] or "–"} → {p[2]}'))
+            r.add_prefix(kafelek(i, k, False) if k else Gtk.Image(icon_name=i, pixel_size=36)); self.dost.add_row(r); self.wiersze.append(r)
+        for f in flat: r = Adw.ActionRow(title=GLib.markup_escape_text((f + [''])[1] or f[0]), subtitle='Flathub'); r.add_prefix(kafelek('web-browser-symbolic', 'fiolet')); self.dost.add_row(r); self.wiersze.append(r)
+        bz = sum(grupa(p) == 1 for p in lista); self.gl.set_visible(bool(self.wiersze)); self.dost.set_subtitle(' · '.join(x for x in (_('Nowa wersja MistOS') if any(grupa(p) == 0 for p in lista) else '', _('bezpieczeństwo') + f': {bz}' if bz else '', _('pozostałe') + f': {n - bz}', _('Lista pokazuje pierwsze 60 pozycji.') if len(lista) > 60 else '') if x))
+    def instaluj(self, plik=None):
+        self.pokaz(_('Instaluję aktualizacje…'), _('Nie wyłączaj komputera'), 'folder-download-symbolic', 'niebieski', praca=True); self.pasek.set_fraction(0); GLib.timeout_add(110, self.puls)
         def postep(l):
             c = l.split(':', 3)
             if len(c) == 4 and c[0] in ('dlstatus', 'pmstatus'):
@@ -382,24 +366,20 @@ class Aktualizacje(Strona):
         def praca():
             log = []
             try:
-                if tylko and not paczki: kod = 0; raise StopIteration   # same programy z Flathub: bez hasla
-                p = subprocess.Popen(['pkexec', self.POMOCNIK] + (['plik', plik] if plik else ['instaluj', *paczki]), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
+                p = subprocess.Popen(['pkexec', self.POMOCNIK] + (['plik', plik] if plik else ['instaluj']), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
                 for l in p.stdout:
                     l = l.strip(); log.append(l) if not l.startswith(('dlstatus:', 'pmstatus:')) else na_okno(postep, l)
                 kod = p.wait()
-            except StopIteration: pass
             except OSError as e: kod, log = 1, [str(e)]
-            if kod == 0 and not plik and (flaty if tylko else self.flat):
-                na_okno(self.podpis.set_label, _('Aktualizuję programy…')); r = subprocess.run(['flatpak', 'update', '--user', '-y', '--noninteractive', *flaty], capture_output=True, text=True)
-                if r.returncode and tylko: kod, log = 1, [(r.stderr or r.stdout).strip()]
+            if kod == 0 and not plik and self.flat: subprocess.run(['flatpak', 'update', '--user', '-y', '--noninteractive'], capture_output=True)
             na_okno(koniec, kod, '\n'.join(log[-8:]))
         def koniec(kod, log):
-            self.pasek.set_visible(False); self.gl.set_sensitive(True)
+            self.pasek.set_visible(False)
             if kod in (126, 127): return self.sprawdz()   # anulowano podanie hasla
-            if kod: self.pokaz(_('Aktualizacja nie powiodła się'), _('Nic straconego, możesz spróbować ponownie.'), 'dialog-warning-symbolic', 'czerwony', _('Spróbuj ponownie'), lambda: self.instaluj(plik, tylko)); return blad(self, _('Aktualizacja nie powiodła się'), log)
+            if kod: self.pokaz(_('Aktualizacja nie powiodła się'), _('Nic straconego, możesz spróbować ponownie.'), 'dialog-warning-symbolic', 'czerwony', _('Spróbuj ponownie'), lambda: self.instaluj(plik)); return blad(self, _('Aktualizacja nie powiodła się'), log)
             profil.dodaj('aktualizacje')
-            self.wyczysc(); self.gl.set_visible(False); self.oswoim.set_title('MistOS ' + self.wersja())
-            if tylko and not os.path.exists('/run/reboot-required'): self.dymek(_('Zainstalowano')); return self.sprawdz()   # reszta listy czeka dalej
+            for r in self.wiersze: self.dost.remove(r)
+            self.wiersze = []; self.gl.set_visible(False); self.oswoim.set_title('MistOS ' + self.wersja())
             if os.path.exists('/run/reboot-required'): self.pokaz(_('Zainstalowano'), _('Uruchom komputer ponownie, żeby dokończyć'), 'system-reboot-symbolic', 'fiolet', _('Uruchom ponownie'), lambda: subprocess.Popen(['gnome-session-quit', '--reboot']))
             else: self.pokaz(_('Zainstalowano'), _('System jest aktualny'), 'object-select-symbolic', 'zielony', _('Sprawdź ponownie'), self.sprawdz)
         threading.Thread(target=praca, daemon=True).start()
@@ -462,12 +442,10 @@ class Programy(Gtk.Box):
         threading.Thread(target=praca, daemon=True).start()
 
 # ---------------------------------------------------------------- Ustawienia
-# nazwy sa w centrum_strony; modul strony wczytuje sie dopiero, gdy ktos ja otworzy, wiec Ustawienia otwieraja sie szybciej
-def _panel(k): return lambda: __import__('panele_wiecej').STRONY[k]()
-WLASNE = {'konto': ('mistos-konto', lambda: __import__('konto').Konto()), 'skyfold': ('mistos-skyfold', lambda: __import__('konto').Skyfold()), 'personalizacja': ('mistos-personalizacja', lambda: __import__('personalizacja').Personalizacja()), 'jezyk': ('preferences-desktop-locale', lambda: Jezyk()), 'przegladarki': ('mistos-przegladarki', lambda: Przegladarki()), 'aktualizacje': ('mistos-aktualizacje', lambda: Aktualizacje()), 'ochrona': ('mistos-ochrona', lambda: Ochrona()), 'sterowniki': ('mistos-urzadzenia', lambda: Sterowniki())}
-IKONY = {'siec': 'preferences-system-network', 'system': 'org.gnome.Settings', 'programy': 'mistos-sklep', 'wydajnosc': 'mistos-nakladka', 'programista': 'mistos-kod', 'prywatnosc': 'mistos-ochrona'}
-STRONY = {k: (n, *(WLASNE[k] if k in WLASNE else (IKONY.get(k, 'mistos-' + k), _panel(k)))) for k, n in centrum_strony.STRONY.items()}
-DZIALY = (('Konto', ('konto', 'skyfold', 'konta')), ('Wygląd', ('personalizacja', 'ekran', 'dzwiek', 'powiadomienia')), ('Połączenia', ('siec', 'bluetooth', 'usb', 'drukarki')), ('Programy', ('programy', 'przegladarki', 'aktualizacje', 'ai', 'programista')), ('Urządzenia', ('wydajnosc', 'mysz', 'klawiatura', 'zasilanie', 'sterowniki')), ('System', ('czas', 'jezyk', 'zrzuty', 'prywatnosc', 'ochrona', 'ulatwienia', 'system')))
+STRONY = {k: (v.TYTUL, v.IKONA, v) for k, v in panele.STRONY.items()}
+STRONY = {'konto': ('MistAccount', 'mistos-konto', lambda: __import__('konto').Konto()), 'skyfold': ('Skyfold', 'mistos-skyfold', lambda: __import__('konto').Skyfold()), 'personalizacja': ('Personalizacja', 'mistos-personalizacja', Personalizacja), **{k: STRONY[k] for k in ('wydajnosc', 'programista', 'siec', 'bluetooth', 'ekran', 'dzwiek', 'zasilanie', 'powiadomienia', 'programy', 'mysz', 'klawiatura')}, 'jezyk': ('Język', 'preferences-desktop-locale', Jezyk), **{k: STRONY[k] for k in ('prywatnosc', 'ulatwienia', 'drukarki', 'system')},
+          'przegladarki': ('Przeglądarki', 'mistos-przegladarki', Przegladarki), 'aktualizacje': ('MistUpdate', 'mistos-aktualizacje', Aktualizacje), 'ochrona': ('MistShield', 'mistos-ochrona', Ochrona), 'sterowniki': ('Sterowniki', 'mistos-sterowniki', Sterowniki)}
+DZIALY = (('Konto', ('konto', 'skyfold')), ('Wygląd', ('personalizacja', 'ekran', 'dzwiek', 'powiadomienia')), ('Połączenia', ('siec', 'bluetooth', 'drukarki')), ('Programy', ('programy', 'przegladarki', 'aktualizacje', 'programista')), ('Urządzenia', ('wydajnosc', 'mysz', 'klawiatura', 'zasilanie', 'sterowniki')), ('System', ('jezyk', 'prywatnosc', 'ochrona', 'ulatwienia', 'system')))
 def uprosc(t): return ''.join(c for c in unicodedata.normalize('NFD', t.casefold()) if not unicodedata.combining(c)).replace('ł', 'l')
 class Ustawienia(Adw.ApplicationWindow):
     """Z lewej dzialy i wyszukiwarka wszystkich opcji, z prawej strona z zakladkami."""
@@ -487,7 +465,7 @@ class Ustawienia(Adw.ApplicationWindow):
         p = Adw.Breakpoint.new(Adw.BreakpointCondition.parse('max-width: 680sp')); p.add_setter(self.podzial, 'collapsed', True); self.add_breakpoint(p); self.szukaj.set_key_capture_widget(self); self.otworz(strona)
     def pokaz_kto(self):
         """Zdjecie i nazwa na gorze: MistAccount albo zaproszenie do zalogowania."""
-        import sklep_profil as P; p = profil.aktywny(); b = Gtk.Box(spacing=11); b.append(P.awatar(p, 38) if p else Adw.Avatar(size=38, icon_name='avatar-default-symbolic', css_classes=['aw-szary'])); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
+        import sklep_profil as P; p = profil.aktywny(); b = Gtk.Box(spacing=11); b.append(P.awatar(p, 38) if p else Adw.Avatar(size=38, icon_name='avatar-default-symbolic')); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
         for x, k in ((p['nick'] if p else _('Zaloguj się'), 'heading'), ('MistAccount' if p else _('Załóż MistAccount'), 'caption')): l = Gtk.Label(label=x, xalign=0, ellipsize=3); l.add_css_class(k); k == 'caption' and l.add_css_class('dim-label'); v.append(l)
         b.append(v); self.kto.set_child(b); self.bez_konta.set_visible(not p)
     def wiersz(self, klucz, nazwa, ikona):
@@ -511,17 +489,12 @@ class Ustawienia(Adw.ApplicationWindow):
             if silnik_ai.gotowy(): y = Gtk.Button(label=_('Zapytaj MistAI'), halign=Gtk.Align.CENTER); y.add_css_class('pill'); y.connect('clicked', lambda _x: zapytaj_ai(_('Gdzie w ustawieniach MistOS znajdę: {}?').format(self.szukaj.get_text()))); v.append(y)
             self.wyn.append(Gtk.ListBoxRow(child=v, activatable=False, selectable=False))
     def idz(self, cel): self.otworz(cel[0], cel[1])
-    def widac(self, r):
-        """Otwarta strona ma byc widoczna na liscie takze wtedy, gdy otworzyl ja skrot, a nie klikniecie."""
-        w = r.get_ancestor(Gtk.Viewport)
-        if w and r.is_selected(): w.scroll_to(r, None)
-        return False
     def otworz(self, klucz, zakladka=None):
         klucz, _k, z = klucz.partition(':'); zakladka = zakladka or z or None
         if klucz not in self.gotowe: self.gotowe[klucz] = STRONY[klucz][2]()
         self.obecna = klucz; self.podzial.set_content(self.gotowe[klucz]); self.podzial.set_show_content(True); zakladka and hasattr(self.gotowe[klucz], 'zak') and self.gotowe[klucz].na_zakladke(zakladka); i = 0
         while r := self.lista.get_row_at_index(i):
-            if r.klucz == klucz: self.lista.select_row(r); GLib.timeout_add(120, self.widac, r)
+            if r.klucz == klucz: self.lista.select_row(r)
             i += 1
 
 # ---------------------------------------------------------------- Powitanie
@@ -534,7 +507,7 @@ class Powitanie(Adw.ApplicationWindow):
         try: wybrany = 'locale=' in open('/proc/cmdline', encoding='utf-8').read() or os.path.exists(os.path.join(self.znacznik, 'jezyk'))   # jezyk mogl zostac wybrany juz w menu startowym
         except OSError: wybrany = True
         self.stos = Gtk.Stack(transition_type=Gtk.StackTransitionType.NONE if LEKKO else Gtk.StackTransitionType.SLIDE_LEFT_RIGHT, transition_duration=420, vexpand=True)
-        self.kroki = ([] if wybrany else [self.jezyk()]) + [self.wybor()] if self.live else [self.hej(), self.wyglad(), self.programy(), self.skroty()]
+        self.kroki = [self.hej()] + ([self.jezyk()] if self.live and not wybrany else []) + [self.wyglad()] + ([] if self.live else [self.programy()]) + [self.skroty()]
         for i, k in enumerate(self.kroki): self.stos.add_named(k, str(i))
         self.kropki = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
         for _k in self.kroki: d = Gtk.Box(valign=Gtk.Align.CENTER); d.add_css_class('kropka'); self.kropki.append(d)
@@ -547,12 +520,12 @@ class Powitanie(Adw.ApplicationWindow):
     def zapamietaj(self, co): open(os.path.join(self.znacznik, co), 'w').close()
     def idz(self, nr):
         self.nr = max(0, min(nr, len(self.kroki) - 1)); self.stos.set_visible_child_name(str(self.nr)); self.wst.set_opacity(1 if self.nr else 0); self.wst.set_sensitive(self.nr > 0)
-        self.opisz(); self.dal.set_visible(self.kroki[self.nr] is not getattr(self, 'krok_wyboru', None)); self.kropki.set_visible(len(self.kroki) > 1)
+        self.opisz()
         d = self.kropki.get_first_child(); i = 0
         while d: (d.add_css_class if i == self.nr else d.remove_css_class)('tu'); d = d.get_next_sibling(); i += 1
     def opisz(self):
         ile = len(self.prog.wybrane()) if getattr(self, 'krok_programow', None) is self.kroki[self.nr] and not self.prog.zajete else 0
-        self.dal.set_label(_('Zainstaluj wybrane') + f' ({ile})' if ile else _('Zaczynamy') if self.nr == 0 and not self.live else _('Gotowe') if self.nr == len(self.kroki) - 1 else _('Dalej'))
+        self.dal.set_label(_('Zainstaluj wybrane') + f' ({ile})' if ile else _('Zaczynamy') if self.nr == 0 else _('Gotowe') if self.nr == len(self.kroki) - 1 else _('Dalej'))
     def programy(self):
         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_bottom=8); self.naglowek(v, _('Wybierz programy'), _('Zaznacz, co chcesz mieć. Instalacja trwa w tle, możesz iść dalej.'))
         self.prog = Programy(); self.prog.po = self.opisz; k = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); k.add_css_class('szklo'); k.append(self.prog); v.append(k)
@@ -571,21 +544,9 @@ class Powitanie(Adw.ApplicationWindow):
         if k is getattr(self, 'krok_programow', None) and self.prog.wybrane() and not self.prog.zajete: self.prog.instaluj(self.zainstalowano); self.opisz(); return
         if self.nr == len(self.kroki) - 1: self.zapamietaj('powitanie'); self.close()
         else: self.idz(self.nr + 1)
-    def wybor(self):
-        """System uruchomiony z pendrive'a: instalacja albo wyprobowanie."""
-        v = self.hej(96, _('Wypróbuj MistOS bez zmieniania czegokolwiek w komputerze albo od razu go zainstaluj.')); v.set_spacing(14); k = Gtk.Box(spacing=16, homogeneous=True, halign=Gtk.Align.CENTER, margin_top=16); v.append(k); self.krok_wyboru = v
-        for ik, t, o, f in (('mistos-instalator', _('Zainstaluj MistOS'), _('Na całym dysku albo obok Windowsa'), self.instalator), ('mistos-ekran', _('Wypróbuj'), _('Bez instalowania. Po wyłączeniu nic nie zostaje'), None)):
-            w = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5, margin_top=18, margin_bottom=18, margin_start=18, margin_end=18); w.append(Gtk.Image(icon_name=ik, pixel_size=52, margin_bottom=7)); w.append(tekst(t, 'heading')); w.op = tekst(o, 'podpis-maly'); w.append(w.op)
-            b = Gtk.Button(child=w, css_classes=['karta-wyboru'], width_request=250); b.connect('clicked', lambda _b, f=f, w=w: (self.zapamietaj('powitanie'), f(w.op) if f else self.close())); k.append(b)
-        return v
-    def instalator(self, op):
-        """Z pendrive'a instalator wczytuje sie dluzej, wiec okno czeka na niego i mowi, co sie dzieje."""
-        op.set_label(_('Otwieram instalator…')); self.krok_wyboru.set_sensitive(False); subprocess.Popen(['mistos-instalator'], start_new_session=True)
-        zamknij = lambda: self.close() and False
-        Gio.bus_watch_name(Gio.BusType.SESSION, 'pl.mistos.instalator', Gio.BusNameWatcherFlags.NONE, lambda *_x: GLib.timeout_add(2500, zamknij), None); GLib.timeout_add_seconds(90, zamknij)
-    def hej(self, znak=124, opis=None):
+    def hej(self):
         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER)
-        lo = Gtk.Image(icon_name='mistos', pixel_size=znak); lo.add_css_class('wskok'); v.append(lo)
+        lo = Gtk.Image(icon_name='mistos', pixel_size=124); lo.add_css_class('wskok'); v.append(lo)
         s = Gtk.Stack(transition_type=Gtk.StackTransitionType.NONE if LEKKO else Gtk.StackTransitionType.SLIDE_UP_DOWN, transition_duration=480, hhomogeneous=True)
         slowa = list(self.HEJ) if PO_POLSKU else ['Hello'] + [x for x in self.HEJ if x != 'Hello']
         for i, h in enumerate(slowa): l = Gtk.Label(label=h); l.add_css_class('hej'); s.add_named(l, str(i))
@@ -593,16 +554,16 @@ class Powitanie(Adw.ApplicationWindow):
         def nastepne():
             if not self.get_mapped() and self.ktore: return False
             self.ktore = (self.ktore + 1) % len(slowa); s.set_visible_child_name(str(self.ktore)); return True
-        GLib.timeout_add(2300, nastepne); v.append(s); v.append(tekst(opis or _('To jest MistOS. Ustawimy go po Twojemu w minutę.'), 'podpis')); return v
+        GLib.timeout_add(2300, nastepne); v.append(s); v.append(tekst(_('To jest MistOS. Ustawimy go po Twojemu w minutę.'), 'podpis')); return v
     def naglowek(self, v, t, o):
         for x, k in ((t, 'naglowek'), (o, 'podpis')): v.append(tekst(x, k))
     def jezyk(self):
-        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_bottom=6); self.naglowek(v, 'Choose your language', 'Wybierz język · Оберіть мову · Sprache wählen')
-        j = Jezyk(naglowek=True); j.set_vexpand(True); j.add_css_class('szklo'); v.append(j); c = Adw.Clamp(child=v, maximum_size=600); c.jezyki = j; return c
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_start=34, margin_end=34); self.naglowek(v, 'Choose your language', 'Wybierz język · Оберіть мову · Sprache wählen')
+        j = Jezyk(naglowek=True); j.set_vexpand(True); j.add_css_class('szklo'); v.append(j); v.jezyki = j; return v
     def wyglad(self):
         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, valign=Gtk.Align.CENTER); self.naglowek(v, _('Jak ma wyglądać Twój pulpit?'), _('Zmiany widać od razu. Wszystko zmienisz później w Ustawieniach.'))
-        k = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20); k.add_css_class('szklo'); k.append(__import__('personalizacja').karty_ukladow())
-        g = Adw.PreferencesGroup(); g.add(przelacznik(_('Ciemny motyw'), '', U.ciemny(), lambda c: U.ustaw_wyglad(czy_ciemny=c), ik=('weather-clear-night-symbolic', 'fiolet'))); k.append(g); ko = __import__('personalizacja').kolory(); ko.set_halign(Gtk.Align.CENTER); k.append(ko); v.append(k)
+        k = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20); k.add_css_class('szklo'); k.append(karty_ukladow())
+        g = Adw.PreferencesGroup(); g.add(przelacznik(_('Ciemny motyw'), '', U.ciemny(), lambda c: U.ustaw_wyglad(czy_ciemny=c), ik=('weather-clear-night-symbolic', 'fiolet'))); k.append(g); ko = kolory(); ko.set_halign(Gtk.Align.CENTER); k.append(ko); v.append(k)
         return Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, child=Adw.Clamp(child=v, maximum_size=680))
     def skroty(self):
         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, valign=Gtk.Align.CENTER, margin_bottom=8); self.naglowek(v, _('Co dalej?'), _('Wybierz, od czego chcesz zacząć'))

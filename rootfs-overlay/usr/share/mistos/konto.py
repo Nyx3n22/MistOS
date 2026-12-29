@@ -10,7 +10,7 @@ from tlumaczenia import _
 from wspolne import blad, kafelek, lista, na_okno, przelacznik, Wybor
 
 STYL = P.STYL + '''
-.mist .konto-duze { padding: 20px; } .mist .konto-nick { font-size: 23px; font-weight: 700; letter-spacing: -.4px; } .mist .konto-poziom { background: var(--window-fg-color); color: var(--window-bg-color); border-radius: 99px; padding: 2px 11px; font-size: 13px; font-weight: 700; }
+.mist .konto-duze { padding: 20px; } .mist .konto-nick { font-size: 23px; font-weight: 700; letter-spacing: -.4px; } .mist .konto-poziom { background: var(--window-fg-color); color: var(--window-bg-color); border-radius: 99px; padding: 2px 11px; font-size: 12.5px; font-weight: 700; }
 .mist button.konto-boczne { background: transparent; border-radius: 14px; margin: 0 8px 8px; padding: 7px 8px; font-weight: 400; } .mist button.konto-boczne:hover { background: alpha(currentColor, .07); }
 '''
 def w_watku(okno, praca, po, zle=None):

@@ -16,11 +16,6 @@
       <default>'plynne'</default>
       <summary>Animacja otwierania okien</summary>
     </key>
-    <key name="okna-zamykanie" type="s">
-      <choices><choice value="zanikanie"/><choice value="opadanie"/><choice value="poswiata"/><choice value="brak"/></choices>
-      <default>'zanikanie'</default>
-      <summary>Animacja zamykania okien</summary>
-    </key>
     <key name="szybkosc" type="d">
       <range min="0.5" max="2.5"/>
       <default>1.0</default>
@@ -50,11 +45,6 @@
       <choices><choice value="auto"/><choice value="tak"/><choice value="nie"/></choices>
       <default>'auto'</default>
       <summary>Falowanie tla w oknach MistOS i na ekranie hasla; auto: stoi tylko na slabym komputerze</summary>
-    </key>
-    <key name="animowane-tempo" type="i">
-      <range min="20" max="300"/>
-      <default>100</default>
-      <summary>Szybkosc animacji na tapecie w procentach</summary>
     </key>
     <key name="animowane-ile" type="i">
       <range min="20" max="200"/>
@@ -92,55 +82,6 @@
       <default>'auto'</default>
       <summary>Programy na pasku: jak w Windows albo jak na Macu</summary>
     </key>
-    <key name="znacznik" type="s">
-      <choices><choice value="auto"/><choice value="kropki"/><choice value="kreska"/><choice value="linia"/><choice value="poswiata"/><choice value="brak"/></choices>
-      <default>'auto'</default>
-      <summary>Znacznik otwartego programu na pasku; auto: kreska w stylu Windows, kropki w stylu Mac</summary>
-    </key>
-    <key name="znacznik-kolor" type="s">
-      <default>'auto'</default>
-      <summary>Kolor znacznika: auto, akcent, ikona (kolor ikony programu) albo #rrggbb</summary>
-    </key>
-    <key name="znacznik-wielkosc" type="s">
-      <choices><choice value="maly"/><choice value="sredni"/><choice value="duzy"/></choices>
-      <default>'sredni'</default>
-      <summary>Wielkosc znacznika</summary>
-    </key>
-    <key name="zrzut-od-razu" type="b">
-      <default>true</default>
-      <summary>Zrzut zapisuje sie zaraz po zaznaczeniu</summary>
-    </key>
-    <key name="zrzut-opoznienie" type="i">
-      <range min="0" max="10"/>
-      <default>0</default>
-      <summary>Opoznienie zrzutu i nagrania w sekundach</summary>
-    </key>
-    <key name="nagranie-dzwiek" type="b">
-      <default>true</default>
-      <summary>Nagrywaj dzwiek z komputera</summary>
-    </key>
-    <key name="nagranie-mikrofon" type="b">
-      <default>false</default>
-      <summary>Nagrywaj mikrofon</summary>
-    </key>
-    <key name="nagranie-kursor" type="b">
-      <default>true</default>
-      <summary>Kursor na nagraniu</summary>
-    </key>
-    <key name="nagranie-klatki" type="i">
-      <range min="10" max="120"/>
-      <default>30</default>
-      <summary>Klatki na sekunde w nagraniu</summary>
-    </key>
-    <key name="nagranie-jakosc" type="s">
-      <choices><choice value="mala"/><choice value="srednia"/><choice value="duza"/></choices>
-      <default>'srednia'</default>
-      <summary>Jakosc nagrania</summary>
-    </key>
-    <key name="nagranie-odliczanie" type="b">
-      <default>true</default>
-      <summary>Odliczanie 3, 2, 1 przed nagraniem</summary>
-    </key>
     <key name="pulpit-nowy" type="as">
       <default>['&lt;Control&gt;&lt;Super&gt;d']</default>
       <summary>Skrot nowego pulpitu (najwyzej trzy)</summary>
@@ -152,38 +93,6 @@
     <key name="menu-systemu" type="as">
       <default>['&lt;Super&gt;x']</default>
       <summary>Skrot menu systemu (prawy przycisk na Starcie)</summary>
-    </key>
-    <key name="skrot-szukaj" type="as">
-      <default>['&lt;Super&gt;s']</default>
-      <summary>Skrot wyszukiwarki</summary>
-    </key>
-    <key name="skrot-minimalizuj" type="as">
-      <default>['&lt;Super&gt;m']</default>
-      <summary>Minimalizuje wszystkie okna</summary>
-    </key>
-    <key name="skrot-przywroc" type="as">
-      <default>['&lt;Super&gt;&lt;Shift&gt;m']</default>
-      <summary>Przywraca okna zminimalizowane razem</summary>
-    </key>
-    <key name="ai-moc" type="s">
-      <default>'zwykle'</default>
-      <summary>Ile procesora dostaje MistAI: oszczednie, zwykle, pelna</summary>
-    </key>
-    <key name="ai-start" type="b">
-      <default>true</default>
-      <summary>Model MistAI wczytuje sie do pamieci podrecznej po zalogowaniu</summary>
-    </key>
-    <key name="ai-historia" type="b">
-      <default>true</default>
-      <summary>MistAI zapamietuje rozmowy</summary>
-    </key>
-    <key name="ai-propozycje" type="b">
-      <default>true</default>
-      <summary>MistAI podpowiada nastepne pytania</summary>
-    </key>
-    <key name="kosz" type="b">
-      <default>true</default>
-      <summary>Kosz widoczny w Starcie i wyszukiwarce</summary>
     </key>
     <key name="zadania" type="as">
       <default>['&lt;Control&gt;&lt;Shift&gt;Escape']</default>
@@ -251,15 +160,6 @@
     <key name="nakladka-licznik" type="b">
       <default>false</default>
       <summary>Licznik FPS i obciazenia nad gra</summary>
-    </key>
-    <key name="nakladka-widzety" type="s">
-      <default>'{}'</default>
-      <summary>Otwarte i przypiete okienka nakladki oraz ich polozenie (JSON)</summary>
-    </key>
-    <key name="nakladka-krycie" type="i">
-      <range min="30" max="100"/>
-      <default>85</default>
-      <summary>Krycie okienek przypietych nad gra, w procentach</summary>
     </key>
     <key name="start-kolumny" type="i">
       <range min="0" max="9"/>

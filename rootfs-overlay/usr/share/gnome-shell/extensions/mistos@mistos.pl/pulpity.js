@@ -71,5 +71,5 @@ export class Pulpity {
     dodaj() { if (WM().n_workspaces < NAJWIECEJ) { WM().append_new_workspace(true, global.get_current_time()); this.poDodaniu?.(); } }
     // okna z zamykanego pulpitu przechodza na sasiedni, nic sie nie zamyka
     usun(i) { if (WM().n_workspaces > 1) WM().remove_workspace(WM().get_workspace_by_index(i), global.get_current_time()); }
-    zniszcz() { Main.sessionMode.disconnect(this._tryb); this._sygnaly.forEach(s => WM().disconnect(s)); Main.wm.removeKeybinding('pulpit-nowy'); Main.wm.removeKeybinding('pulpit-zamknij'); this.przycisk.destroy(); if (Main.sessionMode.panel?.left?.includes('activities')) this._akt?.container.show(); }
+    zniszcz() { Main.sessionMode.disconnect(this._tryb); this._sygnaly.forEach(s => WM().disconnect(s)); Main.wm.removeKeybinding('pulpit-nowy'); Main.wm.removeKeybinding('pulpit-zamknij'); this.przycisk.destroy(); this._akt?.container.show(); }
 }

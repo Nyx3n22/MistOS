@@ -109,17 +109,11 @@ def bez_znacznikow(t): return re.sub(r'\[\[[^\]]*\]?\]?$', '', ZNACZNIK.sub('', 
 
 def watki():
     """Zawsze zostaje procesor dla pulpitu: inaczej podczas pisania odpowiedzi przycina caly system."""
-    n = os.cpu_count() or 2; m = moc()
-    if m == 'oszczednie': return max(1, n // 3)
-    return max(1, n - 1) if n <= 4 else n - 2 if n < 8 or m == 'pelna' else n // 2
-def moc():
-    """Ustawienia > MistAI > Moc: oszczednie, zwykle albo pelna."""
-    import ustawienia; return ustawienia.czytaj(ustawienia.PULPIT, 'ai-moc') or 'zwykle'
+    n = os.cpu_count() or 2; return max(1, n - 1) if n <= 4 else n - 2 if n < 8 else n // 2
 
 def na_uboczu():
     """Poczatek polecenia, dzieki ktoremu ciezka praca nie przeszkadza reszcie systemu. Samo "nice" nie wystarcza: pulpit i programy
     sa w osobnych grupach, a procesor dzielony jest najpierw miedzy grupy, po rowno. Grupa mistai.slice dostaje tylko to, co wolne."""
-    if moc() == 'pelna': return ['nice', '-n', '5']
     w = ['ionice', '-c', '3', 'nice', '-n', '15']
     if os.path.exists(os.path.join(os.environ.get('XDG_RUNTIME_DIR', '/nic'), 'systemd', 'private')) and shutil.which('systemd-run'): w = ['systemd-run', '--user', '--scope', '--quiet', '--collect', '--slice=mistai.slice', '--'] + w
     return w
@@ -131,9 +125,8 @@ class Silnik:
     def start(self, system=None, wzrok=False):
         m = model(); self.model = m; self.wzrok = wzrok = wzrok and m.widzi; self.kontekst = 8192 if pamiec_gb() > 9 and m.ram < 15 else 6144
         # bez "-cram 0" serwer odklada stare rozmowy w pamieci, domyslnie do 8 GB: na komputerze z 8 GB zatykalo to caly system
-        zwykle = ['-m', m.sciezka, '-c', str(self.kontekst), '-np', '1', '--no-webui', '--reasoning-budget', '0', '--no-warmup', '-t', str(watki()), '-tb', str(watki() if moc() == 'oszczednie' else os.cpu_count() or 2)] + (['--mmproj', m.sciezka_oczu, '--image-max-tokens', '560'] if wzrok else ['--slot-save-path', KATALOG, '--swa-full'])
-        # q8_0 zmniejsza pamiec rozmowy o polowe, ale procesor liczy przez to o 10-20 % wolniej: tylko tam, gdzie pamieci brakuje. Bez "poll" watki zasypiaja miedzy krokami, co w maszynie wirtualnej trwa dlugo
-        oszczednie = ['-cram', '0', '-fa', 'on'] + (['--poll', '0', '--poll-batch', '0'] if moc() == 'oszczednie' else []) + (['-ctk', 'q8_0', '-ctv', 'q8_0'] if pamiec_gb() < 6 else []) + ([] if ma_karte() else ['--device', 'none', '--no-mmproj-offload'])
+        zwykle = ['-m', m.sciezka, '-c', str(self.kontekst), '-np', '1', '--no-webui', '--reasoning-budget', '0', '--no-warmup', '-t', str(watki()), '-tb', str(watki())] + (['--mmproj', m.sciezka_oczu, '--image-max-tokens', '560'] if wzrok else ['--slot-save-path', KATALOG, '--swa-full'])
+        oszczednie = ['-cram', '0', '--poll', '0', '--poll-batch', '0', '-fa', 'on'] + (['-ctk', 'q8_0', '-ctv', 'q8_0'] if pamiec_gb() < 13 else []) + ([] if ma_karte() else ['--device', 'none', '--no-mmproj-offload'])
         for dod in (oszczednie, ['-cram', '0'], []):   # nowsza albo starsza wersja serwera moze nie znac ktorejs opcji
             if self._wstan(zwykle + dod): break
         else: raise RuntimeError(_('Model nie wystartował. Zamknij inne programy, żeby zwolnić pamięć.'))
@@ -170,12 +163,12 @@ class Silnik:
         except (OSError, http.client.HTTPException): pass   # bez zapisu tez dziala, tylko wolniej
     def krotko(self, wiadomosci, ile=80, wzor=None):
         """Jedna krotka odpowiedz bez strumienia; wzor (JSON Schema) wymusza jej ksztalt, np. dokladnie trzy pytania."""
-        s, b = self._wyslij('/v1/chat/completions', {'messages': self._przytnij(wiadomosci, self.znakow()), 'max_tokens': ile, 'temperature': .7 if not wzor else .95, 'chat_template_kwargs': {'enable_thinking': False}, **({'response_format': {'type': 'json_schema', 'json_schema': {'name': 'x', 'schema': wzor}}} if wzor else {})}, 120, True)
+        s, b = self._wyslij('/v1/chat/completions', {'messages': self._przytnij(wiadomosci, self.znakow()), 'max_tokens': ile, 'temperature': .7, 'chat_template_kwargs': {'enable_thinking': False}, **({'response_format': {'type': 'json_schema', 'json_schema': {'name': 'x', 'schema': wzor}}} if wzor else {})}, 120, True)
         return json.loads(b)['choices'][0]['message'].get('content') or '' if s == 200 else ''
-    def pytania(self, wiadomosci, byly=()):
+    def pytania(self, wiadomosci):
         """Trzy propozycje tego, o co uzytkownik moze teraz poprosic."""
         w = {'type': 'array', 'items': {'type': 'string', 'minLength': 8, 'maxLength': 70}, 'minItems': 3, 'maxItems': 4}
-        try: p = json.loads(self.krotko(wiadomosci + [{'role': 'user', 'content': _('Zaproponuj 3 różne, konkretne rzeczy, o które mogę Cię teraz poprosić w tej rozmowie. Pisz moimi słowami, krótko, do 8 słów. Podaj listę JSON.') + (' ' + _('Nie powtarzaj tych:') + ' ' + '; '.join(byly) if byly else '')}], 240, w))
+        try: p = json.loads(self.krotko(wiadomosci + [{'role': 'user', 'content': _('Zaproponuj 3 różne, konkretne rzeczy, o które mogę Cię teraz poprosić w tej rozmowie. Pisz moimi słowami, krótko, do 8 słów. Podaj listę JSON.')}], 240, w))
         except ValueError: return []
         return list(dict.fromkeys(x.strip(' "„”*-') for x in p if isinstance(x, str) and len(x.strip()) > 5))[:4]
     def znakow(self): return int((self.kontekst - 1900) * 2.3)
@@ -233,18 +226,7 @@ class Silnik:
 
 def rozgrzej_dysk():
     """Po zalogowaniu: model trafia do pamieci podrecznej dysku, zeby pierwsze otwarcie MistAI bylo szybkie. Pamiec oddaje sie sama, gdy jest potrzebna."""
-    import ustawienia; m = model() if ustawienia.czytaj(ustawienia.PULPIT, 'ai-start') is not False else None
+    m = model()
     if not m or _dostepna_gb() < os.path.getsize(m.sciezka) / 1073741824 + 1.5: return
-    def spokoj():   # nikt nie czeka teraz na procesor ani na dysk
-        try: return all(float(re.search(r'some avg10=([\d.]+)', open('/proc/pressure/' + x, encoding='ascii').read())[1]) < g for x, g in (('cpu', 12), ('io', 4)))
-        except (OSError, TypeError): return True
-    ile = 0
-    for _i in range(80):   # do 20 minut; potem rezygnujemy, MistAI i tak sie otworzy, tylko troche wolniej
-        ile = ile + 1 if spokoj() else 0
-        if ile >= 2: break
-        time.sleep(15)
-    else: return
     with open(m.sciezka, 'rb') as f:
-        while f.read(4 << 20):
-            time.sleep(.05)
-            while not spokoj(): time.sleep(10)
+        while f.read(4 << 20): time.sleep(.03)

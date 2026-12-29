@@ -11,7 +11,7 @@ export const jasnosc = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.sl
 
 export function arkusz({ciemny, akcent, przezroczystosc}) {
     const K = ciemny ? CIEMNE : JASNE, A = akcent === 'mono' ? K.mono : /^#[0-9a-f]{6}$/i.test(akcent) ? akcent : '-st-accent-color';
-    const AT = akcent === 'mono' ? K.monoT : A.startsWith('#') ? (jasnosc(A) > .62 ? '#1d1d1f' : '#ffffff') : '-st-accent-fg-color', kr = przezroczystosc ? .985 : 1   /* bez rozmycia tla mocniej przezroczyste menu pokazuje litery okien pod spodem */, w = '!important';
+    const AT = akcent === 'mono' ? K.monoT : A.startsWith('#') ? (jasnosc(A) > .62 ? '#1d1d1f' : '#ffffff') : '-st-accent-fg-color', kr = przezroczystosc ? (ciemny ? .94 : .95) : 1, w = '!important';
     return `
 #panel { background-color: rgba(${K.pasek},${przezroczystosc ? .80 : 1}); color: ${K.tekst}; }
 #panel .panel-button, #panel .panel-button StIcon, #panel .panel-button StLabel, #panel .panel-button .system-status-icon, #panel .clock-display, #panel .clock { color: ${K.tekst} ${w}; }
@@ -21,10 +21,8 @@ export function arkusz({ciemny, akcent, przezroczystosc}) {
 #panel.mist-gora-ciemny { background-color: rgba(22,22,24,${przezroczystosc ? .84 : 1}); }
 #panel.mist-gora-kolor { background-color: ${A}; } #panel.mist-gora-kolor .panel-button, #panel.mist-gora-kolor .panel-button StIcon, #panel.mist-gora-kolor .clock { color: ${AT} ${w}; } #panel.mist-gora-kolor .workspace-dot { background-color: ${AT}; }
 #panel.mist-gora-przezroczysty, #panel:overview { background-color: transparent; }
-#overviewGroup { background-color: ${ciemny ? '#1a1a1c' : '#dfe0e4'}; } #overviewGroup .search-entry { background-color: ${K.pole}; color: ${K.tekst}; border: 1px solid ${K.a(.12)}; } #overviewGroup .search-entry StIcon, #overviewGroup .grid-search-result, #overviewGroup .overview-tile, #overviewGroup .page-indicator { color: ${K.tekst}; } #overviewGroup .search-section-content { background-color: ${K.karta}; color: ${K.tekst}; } #overviewGroup .workspace-background { background-color: transparent; }
-#overviewGroup .search-entry StLabel.hint-text, #overviewGroup .list-search-result-description { color: ${K.tekst2} ${w}; } #searchResults .overview-tile:focus, #searchResults .overview-tile:selected, #searchResults .overview-tile:hover, #overviewGroup .list-search-result:focus, #overviewGroup .list-search-result:selected, #overviewGroup .list-search-result:hover, #overviewGroup .search-provider-icon:focus, #overviewGroup .search-provider-icon:hover { background-color: ${K.a(.10)} ${w}; color: ${K.tekst} ${w}; box-shadow: none ${w}; } #overviewGroup .grid-search-result .overview-icon { background-color: transparent ${w}; color: ${K.tekst} ${w}; box-shadow: none ${w}; } #overviewGroup .list-search-result, #overviewGroup .list-search-result-title, #overviewGroup .search-provider-icon, #overviewGroup .search-statustext { color: ${K.tekst}; }
-#panel.mist-gora-ciemny .panel-button, #panel.mist-gora-ciemny .panel-button StIcon, #panel.mist-gora-ciemny .clock, #panel.mist-gora-przezroczysty .panel-button, #panel.mist-gora-przezroczysty .panel-button StIcon, #panel.mist-gora-przezroczysty .clock { color: #f5f5f7 ${w}; } #panel:overview .panel-button, #panel:overview .panel-button StIcon, #panel:overview .clock { color: ${K.tekst} ${w}; }
-#panel.mist-gora-ciemny .workspace-dot, #panel.mist-gora-przezroczysty .workspace-dot { background-color: #f5f5f7; } #panel:overview .workspace-dot { background-color: ${K.tekst}; }
+#panel.mist-gora-ciemny .panel-button, #panel.mist-gora-ciemny .panel-button StIcon, #panel.mist-gora-ciemny .clock, #panel.mist-gora-przezroczysty .panel-button, #panel.mist-gora-przezroczysty .panel-button StIcon, #panel.mist-gora-przezroczysty .clock, #panel:overview .panel-button, #panel:overview .panel-button StIcon, #panel:overview .clock { color: #f5f5f7 ${w}; }
+#panel.mist-gora-ciemny .workspace-dot, #panel.mist-gora-przezroczysty .workspace-dot, #panel:overview .workspace-dot { background-color: #f5f5f7; }
 
 .popup-menu-content, .quick-settings, .datemenu-popover, .candidate-popup-content { background-color: rgba(${K.tlo},${kr}); color: ${K.tekst}; border: 1px solid ${K.a(.10)}; box-shadow: 0 5px 18px rgba(0,0,0,${K.cien}); }
 .popup-menu-item { color: ${K.tekst}; } .popup-menu-item:hover, .popup-menu-item:focus, .popup-menu-item.selected { background-color: ${K.a(.075)}; color: ${K.tekst}; box-shadow: none ${w}; } .popup-menu-item:active { background-color: ${K.a(.13)}; }
@@ -34,9 +32,7 @@ export function arkusz({ciemny, akcent, przezroczystosc}) {
 .modal-dialog StEntry { background-color: ${K.pole}; color: ${K.tekst}; border: 1px solid ${K.a(.16)}; } .modal-dialog StEntry:focus { border-color: ${A}; box-shadow: none ${w}; }
 .message, .notification-banner, .events-button, .world-clocks-button, .weather-button { background-color: ${K.karta}; color: ${K.tekst}; }
 .notification-banner { background-color: rgba(${K.tlo},.99); border: 1px solid ${K.a(.10)}; }
-.osd-window .level { -barlevel-background-color: ${K.a(.16)}; -barlevel-active-background-color: ${A}; -barlevel-overdrive-color: ${K.zle}; }
 .osd-window, .switcher-list, .dash-label { background-color: rgba(${K.tlo},.97); color: ${K.tekst}; border: 1px solid ${K.a(.10)}; }
-.switcher-list .item-box, .switcher-list .item-box:hover, .switcher-list .item-box:focus, .switcher-list .item-box:active { background-color: transparent; color: ${K.tekst}; } .switcher-list .item-box:selected, .switcher-list .item-box:highlighted, .switcher-list .item-box:checked { background-color: ${K.a(.11)}; color: ${K.tekst}; box-shadow: none ${w}; }
 .calendar .calendar-day, .calendar .calendar-day-heading { background-color: transparent; color: ${K.tekst}; } .calendar .calendar-day:hover, .calendar .calendar-day:focus { background-color: ${K.a(.09)}; } .calendar .calendar-weekend, .calendar .calendar-other-month, .calendar .calendar-day-heading { color: ${K.tekst2}; } .calendar .calendar-other-month { color: ${K.a(.32)}; }
 #panel .clock { background-color: transparent ${w}; box-shadow: none ${w}; }
 .calendar .calendar-today { background-color: ${A} ${w}; color: ${AT} ${w}; }
@@ -53,13 +49,13 @@ export function arkusz({ciemny, akcent, przezroczystosc}) {
 .mist-konto { color: ${K.tekst}; } .mist-konto:hover, .mist-konto:focus { background-color: ${K.a(.09)}; } .mist-konto-awatar { background-color: ${K.a(.12)}; } .mist-suwak-procent { color: ${K.tekst2}; }
 .quick-slider .slider-bin { background-color: ${K.a(ciemny ? .085 : .055)}; }
 
-.mist-start-okno { background-color: rgba(${K.tlo},1); border: 1px solid ${K.a(.10)}; color: ${K.tekst}; box-shadow: 0 6px 20px rgba(0,0,0,${K.cien}); }
+.mist-start-okno { background-color: rgba(${K.tlo},${kr + .02}); border: 1px solid ${K.a(.10)}; color: ${K.tekst}; box-shadow: 0 6px 20px rgba(0,0,0,${K.cien}); }
 .mist-start-pole { background-color: ${K.pole}; border: 1px solid ${K.a(.14)}; color: ${K.tekst}; } .mist-start-pole:focus { border-color: ${A}; background-color: ${K.pole}; } .mist-start-pole StIcon, .mist-start-pole .hint-text { color: ${K.tekst2}; }
 .mist-start-link, .mist-start-akcja { background-color: ${K.a(.07)}; color: ${K.tekst}; } .mist-start-link:hover, .mist-start-link:focus { background-color: ${A}; color: ${AT}; } .mist-start-akcja:hover, .mist-start-akcja:focus { background-color: ${K.a(.14)}; }
 .mist-start-akcja.wylacz { background-color: ${K.a(.07)}; color: ${K.zle}; } .mist-start-akcja.wylacz:hover, .mist-start-akcja.wylacz:focus { background-color: #d9434e; color: #fff; }
 .mist-przewijanie StScrollBar StButton#vhandle { background-color: ${K.a(.22)}; } .mist-przewijanie StScrollBar StButton#vhandle:hover { background-color: ${K.a(.38)}; }
 .mist-start-litera, .mist-wiersz-opis { color: ${K.tekst2}; } .mist-wiersz-ikona { color: ${K.tekst}; } .mist-start-dol { border-top: 1px solid ${K.a(.10)}; }
-.mist-kafel:hover .mist-kafel-pole, .mist-kafel:focus .mist-kafel-pole, .mist-wiersz:hover, .mist-wiersz:focus { background-color: ${K.a(.075)}; } .mist-kafel:active .mist-kafel-pole, .mist-wiersz:active { background-color: ${K.a(.14)}; }
+.mist-kafel:hover, .mist-kafel:focus, .mist-wiersz:hover, .mist-wiersz:focus { background-color: ${K.a(.075)}; } .mist-kafel:active, .mist-wiersz:active { background-color: ${K.a(.14)}; }
 .mist-start-przycisk:hover, .mist-start-przycisk:focus { background-color: rgba(255,255,255,.14); } .mist-start-przycisk:checked { background-color: rgba(255,255,255,.22); }
 .mist-pasek.na-jasnym .mist-start-przycisk:hover { background-color: rgba(0,0,0,.08); } .mist-pasek.na-jasnym .mist-start-przycisk:checked { background-color: rgba(0,0,0,.13); }
 .mist-szukaj { background-color: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.14); color: #f5f5f7; } .mist-szukaj:hover, .mist-szukaj:focus { background-color: rgba(255,255,255,.22); }

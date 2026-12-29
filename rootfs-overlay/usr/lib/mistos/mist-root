@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
 """Czesc "mist" dzialajaca jako root (pkexec albo ograniczone sudo). Przyjmuje tylko kilka sprawdzonych operacji na paczkach z podpisanych zrodel."""
-import glob, os, re, subprocess, sys
+import re, subprocess, sys
 CHRONIONE = re.compile(r'^(mistos-system|gnome-shell|gdm3|gnome-session.*|systemd.*|linux-(image|modules|generic|firmware).*|grub.*|shim-signed|apt|dpkg|bash|coreutils.*|sudo.*|polkitd|pkexec|network-manager|libc6|python3|python3-gi|mutter.*|casper)$')
 ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8', 'DEBIAN_FRONTEND': 'noninteractive', 'NEEDRESTART_MODE': 'a', 'HOME': '/root'}
 def apt(*a): return subprocess.run(['apt-get', '-y', '-o', 'DPkg::Lock::Timeout=180', '-o', 'Dpkg::Options::=--force-confdef', '-o', 'Dpkg::Options::=--force-confold', *a], env=ENV).returncode
@@ -15,16 +15,7 @@ def main():
         if z: print('mist: ' + ', '.join(z[:5]) + ' - potrzebne systemowi, nie usuwam. / needed by the system, not removed.', file=sys.stderr); return 3
         return apt('remove', '--', *reszta) or apt('autoremove')
     if co == 'update': return apt('update') or apt('dist-upgrade')
-    if co == 'usb' and reszta in (['oszczedzaj'], ['zawsze']):   # usypianie nieuzywanych urzadzen USB: regula dla nowych i zmiana dla juz podlaczonych
-        p = '/etc/udev/rules.d/60-mistos-usb.rules'
-        if reszta == ['zawsze']:
-            with open(p, 'w') as f: f.write('# MistOS: urzadzenia USB nie zasypiaja (Ustawienia > USB i telefon)\nACTION=="add", SUBSYSTEM=="usb", TEST=="power/control", ATTR{power/control}="on"\n')
-            for x in glob.glob('/sys/bus/usb/devices/*/power/control'):
-                try: open(x, 'w').write('on')
-                except OSError: pass
-        elif os.path.exists(p): os.remove(p)
-        return subprocess.run(['udevadm', 'control', '--reload'], env=ENV).returncode
     if co == 'clean': return apt('autoremove') or apt('clean')
     if co == 'fix': return subprocess.run(['dpkg', '--configure', '-a'], env=ENV).returncode or apt('update') or apt('-f', 'install')
-    sys.exit('uzycie: mist-root install|remove|update|clean|fix|usb')
+    sys.exit('uzycie: mist-root install|remove|update|clean|fix')
 if __name__ == '__main__': sys.exit(main())

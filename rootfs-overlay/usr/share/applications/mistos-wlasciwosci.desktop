@@ -3,6 +3,6 @@ Type=Application
 Name=Properties
 Name[pl]=Właściwości
 Exec=mistos-plik wlasciwosci %F
-Icon=mistos-wlasciwosci
+Icon=dialog-information
 NoDisplay=true
 StartupWMClass=pl.mistos.wlasciwosci

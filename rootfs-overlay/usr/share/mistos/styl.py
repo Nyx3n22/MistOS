@@ -30,24 +30,23 @@ window.mist { border-radius: 14px; }
 .mist .navigation-sidebar { background: transparent; padding: 4px 8px 12px; } .mist .navigation-sidebar > row { border-radius: 9px; margin: 1px 0; padding: 0 8px; min-height: 36px; }
 .mist .navigation-sidebar > row label { font-weight: 500; } .mist .navigation-sidebar > row:hover { background: alpha(currentColor, .06); }
 .mist .navigation-sidebar > row:selected { background: alpha(currentColor, .11); } .mist .navigation-sidebar > row:selected label { font-weight: 600; }
-.mist .dzial-boczny { font-size: 13px; font-weight: 600; color: alpha(currentColor, .55); padding: 14px 10px 4px; }
+.mist .dzial-boczny { font-size: 12px; font-weight: 600; color: alpha(currentColor, .55); padding: 14px 10px 4px; }
 .mist button.uklad { padding: 9px 9px 11px; border-radius: 16px; } .mist button.uklad:not(:checked) label.heading { color: var(--window-fg-color); }
 .uklad:hover { background: alpha(currentColor, .06); } .uklad:checked { box-shadow: 0 0 0 2px var(--accent-bg-color); background: alpha(currentColor, .05); } .mist button.uklad:checked label { font-weight: 600; }
 .mist button.kolor { min-width: 32px; min-height: 32px; padding: 0; border-radius: 99px; box-shadow: inset 0 0 0 1px alpha(currentColor, .16); } .mist button.kolor:checked { box-shadow: 0 0 0 3px var(--window-bg-color), 0 0 0 5px var(--window-fg-color); }
-.mist button.wlasny-kolor { background-image: conic-gradient(#ff5f57, #ffbd2e, #28c840, #3584e4, #9b5cff, #ff4fa3, #ff5f57); }
 .kolor-mono { background-image: linear-gradient(115deg, #1d1d1f 50%, #f5f5f7 50%); }
 .mist button.tapeta { padding: 0; border-radius: 12px; } .tapeta:hover { opacity: .88; } .tapeta:checked { box-shadow: 0 0 0 3px var(--window-bg-color), 0 0 0 5px var(--accent-bg-color); } .tapeta picture { border-radius: 12px; }
 .mist button.motyw { padding: 5px 5px 9px; background: transparent; border-radius: 16px; } .mist button.motyw:checked { box-shadow: 0 0 0 2px var(--accent-bg-color); } .mist button.motyw label.heading { font-size: 13.5px; font-weight: 500; color: var(--window-fg-color); } .mist button.motyw:checked label.heading { font-weight: 700; } .motyw-tlo { border-radius: 12px; }
 .motyw-okno { min-width: 84px; min-height: 46px; border-radius: 7px; box-shadow: 0 3px 10px rgba(0,0,0,.28); } .motyw-okno.ciemne { background: #262628; } .motyw-okno.jasne { background: #ffffff; }
 .motyw-kolor { min-width: 34px; min-height: 8px; border-radius: 99px; } window .motyw-okno.jasne .kolor-mono { background: #1d1d1f; } window .motyw-okno.ciemne .kolor-mono { background: #f5f5f7; } .motyw-pasek { padding: 5px 8px; min-height: 12px; } .motyw-ikona { min-width: 12px; min-height: 12px; border-radius: 3px; }
 .pasek-ciemny { background: rgba(28,28,30,.86); } .pasek-jasny { background: rgba(243,243,245,.90); } .pasek-kolor { filter: brightness(.55); }
-row .subtitle, .caption, .mist .caption, .description { font-size: 13px; } .flaga { font-size: 25px; } .zegar-duzy { font-size: 44px; font-weight: 300; font-feature-settings: 'tnum'; } row:hover .flaga { animation: flaga 700ms ease-in-out; }
+.flaga { font-size: 25px; } row:hover .flaga { animation: flaga 700ms ease-in-out; }
 .powitanie { font-size: 34px; font-weight: 700; letter-spacing: -.5px; }
 .wskok { animation: wskok 320ms ease-out both; } .skanuje { animation: puls 1.4s ease-in-out infinite; }
 .dobrze { color: #2c9a56; font-weight: 600; } .zle { color: #d3414b; font-weight: 600; }
 .mist .karta-stanu { background: var(--card-bg-color); border: 1px solid alpha(currentColor, .09); border-radius: 18px; padding: 22px 24px; } .mist .karta-tytul { font-size: 21px; font-weight: 700; letter-spacing: -.2px; }
 .mist .kolo { border-radius: 99px; min-width: 64px; min-height: 64px; color: #fff; } .mist progressbar > trough, .mist progressbar > trough > progress { min-height: 8px; border-radius: 99px; } .mist progressbar > trough > progress { background: var(--accent-bg-color); }
-.mist .konto-boczne { padding: 4px 14px 10px; } .mist .konto-boczne .heading { font-size: 14.5px; } .mist .wynik-szukania .subtitle { font-size: 13px; }
+.mist .konto-boczne { padding: 4px 14px 10px; } .mist .konto-boczne .heading { font-size: 14.5px; } .mist .wynik-szukania .subtitle { font-size: 12px; }
 .podglad { border-radius: 16px; border: 1px solid alpha(currentColor, .10); }
 ''' + ''.join(f'.kolor-{n} {{ background: {k}; }}\n' for n, (_x, k, _y) in U.AKCENTY.items())
 
@@ -62,7 +61,6 @@ SCENA = '''
 .scena button.dalej label { color: #1d1d1f; } .scena button.dalej:hover { background: #ffffff; }
 .scena button.wstecz { font-weight: 700; border-radius: 99px; background: rgba(255,255,255,.12); color: #fff; }
 .scena button.uklad:not(:checked) label.heading { color: #fff; }
-.scena button.karta-wyboru { padding: 0; border-radius: 24px; background: rgba(24,24,27,.62); border: 1px solid rgba(255,255,255,.14); color: #fff; box-shadow: none; transition: background 160ms, border-color 160ms; } .scena button.karta-wyboru:hover, .scena button.karta-wyboru:focus-visible { background: rgba(70,70,76,.72); border-color: rgba(255,255,255,.34); } .scena button.karta-wyboru .heading { font-size: 18px; } .scena button.karta-wyboru .podpis-maly { font-size: 14px; font-weight: 400; color: rgba(255,255,255,.72); }
 .scena .kropka { min-width: 9px; min-height: 9px; border-radius: 99px; background: rgba(255,255,255,.35); transition: all 380ms cubic-bezier(.2,1.6,.4,1); }
 .scena .kropka.tu { min-width: 30px; background: #f5f5f7; }
 .scena headerbar { background: transparent; box-shadow: none; }

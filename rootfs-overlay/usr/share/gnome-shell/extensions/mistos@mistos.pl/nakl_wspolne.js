@@ -10,11 +10,6 @@ export const T = (p, e) => PL ? p : e, PION = Clutter.Orientation.VERTICAL, SR =
 export const pudlo = (kl, pion = false, kw = {}) => new St.BoxLayout({style_class: kl, orientation: pion ? PION : Clutter.Orientation.HORIZONTAL, ...kw});
 export const napis = (t, kl, kw = {}) => { const l = new St.Label({text: t, style_class: kl, y_align: SR, ...kw}); l.clutter_text.ellipsize = 3; return l; };
 export const ikona = (n, px = 18, kw = {}) => new St.Icon({icon_name: n, icon_size: px, y_align: SR, ...kw});
-// konto bez zdjecia: pierwsza litera imienia zamiast ikony, ktora nie miesci sie w kole
-export function litera(a, nazwa, px) {
-    if (!a.child) return; const n = nazwa?.trim(); if (!n) { a.child.icon_size = Math.round(px * .56); return; }
-    a.child = new St.Label({text: [...n][0].toUpperCase(), x_align: SR, y_align: SR, style: `font-weight: 700; font-size: ${Math.round(px * .45)}px;`});
-}
 // okragly obrazek z pliku (awatar, ikona serwera); bez pliku pierwsza litera nazwy
 export function awatar(plik, nazwa, px, kl = '') {
     const w = new St.Bin({style_class: `mist-awatar ${kl}`, width: px, height: px, y_align: SR}); w.ustaw = (p, n) => {
@@ -38,4 +33,4 @@ export function domyslnaPrzegladarka(ust) {
     return program(Gio.AppInfo.get_default_for_uri_scheme('https')?.get_id()) ?? PRZEGLADARKI.map(program).find(a => a) ?? null;
 }
 export function komunikator(ust) { return program(ust.get_string('nakladka-komunikator')) ?? KOMUNIKATORY.map(program).find(a => a) ?? null; }
-export const skrot = (ust, k) => (ust.get_strv(k)[0] ?? '').replace(/<Control>|<Primary>/i, 'Ctrl + ').replace(/<Super>/i, 'Win + ').replace(/<Shift>/i, 'Shift + ').replace(/<Alt>/i, 'Alt + ').replace(/([a-z])$/, z => z.toUpperCase());
+export const skrot = (ust, k) => (ust.get_strv(k)[0] ?? '').replace(/<Control>|<Primary>/i, 'Ctrl + ').replace(/<Super>/i, 'Super + ').replace(/<Shift>/i, 'Shift + ').replace(/<Alt>/i, 'Alt + ').replace(/([a-z])$/, z => z.toUpperCase());

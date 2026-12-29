@@ -103,14 +103,11 @@ def warstwy(i, lista):
         if w['typ'] == 'zakreslacz': m = m.point([v * 2 // 5 for v in range(256)])
         i.paste(Image.new('RGBA', m.size, w['kolor']), b[:2], m)
     return i
-def podzial(lista):
-    """Ile pierwszych warstw musi trafic do podgladu: zamazanie zmienia tez to, co jest pod nim. Reszte plotno rysuje samo, ostro przy kazdym powiekszeniu."""
-    return next((k + 1 for k in range(len(lista) - 1, -1, -1) if lista[k]['typ'] == 'zamaz'), 0)
-def zloz(i, s, z_kadrem=True, ile=None):
-    """Pelny przepis: uklad, kolory, warstwy; ile: tylko tyle pierwszych warstw."""
+def zloz(i, s, z_kadrem=True):
+    """Pelny przepis: uklad, kolory, warstwy."""
     i = uklad(i, s, z_kadrem); k, b = polacz(s['korekty'], s['filtr'])
     if any(k.values()) or b: i = kolory(i, k, b)
-    return warstwy(i, s['warstwy'][:ile]) if z_kadrem else i
+    return warstwy(i, s['warstwy']) if z_kadrem else i
 def ulepsz(i):
     """Korekty dobrane ze zdjecia: rozklad jasnosci i nasycenie."""
     m = i.convert('RGB').copy(); m.thumbnail((300, 300)); h = m.convert('L').histogram(); n = sum(h); s = 0; lo = hi = None

@@ -20,9 +20,6 @@ import {Skyfold} from './skyfold.js';
 import {ruch, BEZ3D, spokojneMenu} from './ruch.js';
 import {Przejscie} from './przejscie.js';
 import {Okna} from './okna.js';
-import {Nagrywanie} from './nagrywanie.js';
-import {Polecenia} from './polecenia.js';
-import {Zrzuty} from './zrzuty.js';
 
 const {EASE_OUT_BACK, EASE_OUT_QUAD, EASE_OUT_CUBIC} = Clutter.AnimationMode;
 
@@ -31,19 +28,6 @@ const OKNA = {
     plynne: [0.97, 0, 180, EASE_OUT_CUBIC], sprezyste: [0.92, 14, 300, EASE_OUT_BACK],
     przyblizenie: [0.8, 0, 260, Clutter.AnimationMode.EASE_OUT_EXPO], unoszenie: [1, 60, 260, EASE_OUT_CUBIC],
 };
-
-// Zamykanie okna: zanikanie (z lekkim zmniejszeniem), opadanie, poswiata po oknie albo bez animacji. Dziala tak samo w kazdym programie.
-function zamkniecie(actor, jak, koniec) {
-    const D = BEZ3D ? 300 : 170, w = actor.meta_window, f = w.get_frame_rect(), cale = w.is_fullscreen();
-    actor.set_pivot_point(0.5, 0.5);
-    if (jak === 'brak') { actor.ease({opacity: 0, duration: 1, onStopped: koniec}); return; }
-    if (jak === 'poswiata' && !cale) {
-        const g = new St.Widget({style_class: 'mist-poswiata', reactive: false, x: f.x, y: f.y, width: f.width, height: f.height}); g.set_pivot_point(0.5, 0.5); global.window_group.add_child(g);
-        g.ease({opacity: 0, scale_x: 1.02, scale_y: 1.02, duration: D * 2, mode: EASE_OUT_CUBIC, onStopped: () => g.destroy()}); actor.ease({opacity: 0, duration: D * .5, mode: EASE_OUT_QUAD, onStopped: koniec}); return;
-    }
-    const cel = jak === 'opadanie' ? {translation_y: 46} : {scale_x: cale ? 1 : .95, scale_y: cale ? 1 : .95};
-    actor.ease({opacity: 0, ...cel, duration: D, mode: EASE_OUT_QUAD, onStopped: koniec});
-}
 
 export default class MistOS extends Extension {
     enable() {
@@ -72,16 +56,10 @@ export default class MistOS extends Extension {
             this._skyfold = new Skyfold();
             this._przejscie = new Przejscie(); this._okna = new Okna();
             Main.wm.addKeybinding('zadania', ust, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, Shell.ActionMode.ALL & ~(Shell.ActionMode.LOCK_SCREEN | Shell.ActionMode.UNLOCK_SCREEN | Shell.ActionMode.LOGIN_SCREEN), () => { try { GLib.spawn_async(null, ['mistos-zadania'], null, GLib.SpawnFlags.SEARCH_PATH, null); } catch (e) { console.log(`MistOS: ${e.message}`); } });
-            const klaw = (n, f) => { if (ust.settings_schema.has_key(n)) Main.wm.addKeybinding(n, ust, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW, f); };
-            klaw('skrot-szukaj', () => { const p = [...this.start._paski.values()]; if (p.length) this.start.szukajka.przelacz(p.find(x => x.get_children && Main.layoutManager.findIndexForActor(x) === global.display.get_current_monitor()) ?? p[0]); });
-            // Win+M chowa wszystkie okna, Win+Shift+M przywraca dokladnie te, ktore schowal
-            klaw('skrot-minimalizuj', () => { const o = global.workspace_manager.get_active_workspace().list_windows().filter(w => !w.minimized && w.can_minimize() && !w.skip_taskbar); if (o.length) { this._schowane = o; o.forEach(w => w.minimize()); } });
-            klaw('skrot-przywroc', () => { const o = this._schowane ?? []; this._schowane = null; const z = global.display.sort_windows_by_stacking(o.filter(w => w.minimized && w.get_compositor_private())); z.forEach(w => w.unminimize()); z.at(-1)?.activate(global.get_current_time()); });
             this._pulpity = new Pulpity(ust);
             this._osiagniecia = new Osiagniecia(ust); this._pulpity.poDodaniu = () => this._osiagniecia.dodaj('pulpity'); this.start.poSzukaniu = () => this._osiagniecia.dodaj('szukaj');
             this._pasek = new Pasek(ust, this._pulpit.dok);
-            this._nag = new Nagrywanie(ust); this._zrzuty = new Zrzuty(ust, this._nag); this._polecenia = new Polecenia(this._zrzuty, this._nag);
-            this._nakladka = new Nakladka(ust, this.start, this._nag, this._zrzuty); this._nakladka.osiagniecia = this._osiagniecia;
+            this._nakladka = new Nakladka(ust, this.start); this._nakladka.osiagniecia = this._osiagniecia;
         }
         this._wyglad();
         if (ust)
@@ -133,8 +111,8 @@ export default class MistOS extends Extension {
                 } else if (BEZ3D && p.x !== undefined && p.opacity !== 0) {   // przywrocenie z paska
                     actor.set_scale(1, 1); actor.set_position(p.x, p.y); actor.translation_y = 14;
                     actor.ease({translation_y: 0, duration: 220, mode: EASE_OUT_CUBIC, onStopped: koniec});
-                } else if (p.opacity === 0 && p.x === undefined) zamkniecie(actor, ust?.get_string('okna-zamykanie') ?? 'zanikanie', koniec);
-                else if (p.opacity === 0 && BEZ3D) actor.ease({opacity: 0, translation_y: 30, duration: 260, mode: EASE_OUT_QUAD, onStopped: () => { actor.translation_y = 0; koniec?.(); }});   // chowanie na pasek
+                } else if (p.opacity === 0 && (BEZ3D || p.x === undefined))
+                    actor.ease({opacity: 0, scale_x: BEZ3D ? 1 : 0.97, scale_y: BEZ3D ? 1 : 0.97, duration: BEZ3D ? 1 : 120, mode: EASE_OUT_QUAD, onStopped: koniec});
                 else actor.ease(p);
             };
             return D.NORMAL;
@@ -172,7 +150,7 @@ export default class MistOS extends Extension {
         this._zamiany.clear();
         this._zamiany = null;
         global.force_animations = this._wymuszone;
-        if (this._ust) { ['mistai', 'zadania', 'skrot-szukaj', 'skrot-minimalizuj', 'skrot-przywroc'].forEach(k => Main.wm.removeKeybinding(k)); this._schowane = null; }
+        if (this._ust) { Main.wm.removeKeybinding('mistai'); Main.wm.removeKeybinding('zadania'); }
         if (this._zmiana)
             this._ust.disconnect(this._zmiana);
         this._zmiana = this._ust = null;
@@ -180,7 +158,7 @@ export default class MistOS extends Extension {
         this._klasy([]);
         global.window_manager.disconnect(this._okienka);
         global.display.disconnect(this._noweOkna);
-        for (const k of ['_przejscie', '_okna', '_polecenia', '_skyfold', '_dane', '_osiagniecia', '_pasek', '_pulpity', '_nakladka', '_zrzuty', '_nag', '_tlo', '_steam', '_szybkie', '_kolory', '_pulpit']) {
+        for (const k of ['_przejscie', '_okna', '_skyfold', '_osiagniecia', '_pasek', '_pulpity', '_nakladka', '_tlo', '_steam', '_szybkie', '_kolory', '_pulpit']) {
             try { this[k]?.zniszcz(); } catch (e) { logError(e, `MistOS: ${k}`); }   // blokada ekranu wylacza dodatek: jeden blad nie moze zostawic polowy paska
             this[k] = null;
         }
@@ -228,7 +206,7 @@ export default class MistOS extends Extension {
                 dok.set_boolean('custom-background-color', true);
         }
         const jasny = tryb !== 'przezroczysty' && jasnosc(dok.get_string('background-color')) > .6 && dok.get_double('background-opacity') >= .3;
-        this.start.naJasnym(jasny); this._pasek?.znaczniki.naJasnym(jasny);
+        this.start.naJasnym(jasny);
     }
 
     _pozniej(ms, co) {

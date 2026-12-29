@@ -75,8 +75,8 @@ class Siec(Panel):
         self.wlacz = przelacznik('Wi-Fi', '', self.k.wireless_get_enabled(), lambda a: a == self.k.wireless_get_enabled() or self.k.dbus_set_property(NM.DBUS_PATH, NM.DBUS_INTERFACE, 'WirelessEnabled', GLib.Variant('b', a), -1, None, None), ik=('network-wireless-symbolic', 'niebieski'))
         self.stan = wiersz(_('Połączenie'), '', ('network-wired-symbolic', 'zielony')); self.grupa('', '', self.stan, self.wlacz)
         self.odswiez(); self.co(2500, self.odswiez)
-        self.zakladka('wiecej', _('Więcej'), 'view-more-horizontal-symbolic'); self.adresy()
-        self.grupa(_('Więcej'), '', wiersz(_('Stały adres i sieć przewodowa'), _('W osobnym oknie'), ('network-wired-symbolic', 'fiolet'), lambda: gnome('network')), wiersz(_('Połącz z ukrytą siecią'), _('W osobnym oknie'), ('network-wireless-symbolic', 'pomarancz'), lambda: gnome('wifi')))
+        self.zakladka('wiecej', _('Zaawansowane'), 'network-vpn-symbolic'); self.adresy()
+        self.grupa(_('Więcej'), '', wiersz(_('Sieć przewodowa, VPN i serwer proxy'), _('Zaawansowane, w osobnym oknie'), ('network-vpn-symbolic', 'fiolet'), lambda: gnome('network')), wiersz(_('Hotspot i ukryte sieci'), _('Zaawansowane, w osobnym oknie'), ('network-wireless-hotspot-symbolic', 'pomarancz'), lambda: gnome('wifi')))
     DNS = (('', 'Automatyczny'), ('1.1.1.1 1.0.0.1', 'Cloudflare (1.1.1.1)'), ('8.8.8.8 8.8.4.4', 'Google (8.8.8.8)'), ('9.9.9.9 149.112.112.112', 'Quad9 (9.9.9.9)'))
     def adresy(self):
         a = next((a for a in self.k.get_active_connections() if a.get_connection_type() in ('802-3-ethernet', '802-11-wireless')), None); c = a.get_ip4_config() if a else None
@@ -337,17 +337,15 @@ class Klawiatura(Panel):
         self.zakladka('uklady', _('Układy'), 'input-keyboard-symbolic'); self.uklady(); K = 'org.gnome.desktop.peripherals.keyboard'
         self.zakladka('pisanie', _('Pisanie'), 'format-text-bold-symbolic')
         self.grupa(_('Pisanie'), '', tak_nie(_('Powtarzaj wciśnięty klawisz'), '', K, 'repeat', ('input-keyboard-symbolic', 'niebieski')), suwak(_('Opóźnienie powtarzania'), '', 150, 1000, 50, gs(K, 'delay') or 500, lambda v: U.zapisz(K, 'delay', int(v)), format=lambda v: f'{int(v)} ms', ik=('preferences-system-time-symbolic', 'zolty')))
-        self.skroty()
-    def skroty(self): pass
-    def wiersz_ukladu(self, z, nazwa, pierwszy): return wiersz(nazwa, _('Domyślny') if pierwszy else '', ('input-keyboard-symbolic', 'morski' if pierwszy else 'szary'))
-    def ozdob(self, r, i): return r
+        self.zakladka('skroty', _('Skróty'), 'preferences-desktop-keyboard-shortcuts-symbolic')
+        self.grupa(_('Skróty MistOS'), '', *(wiersz(n, k, (i, c)) for n, k, i, c in ((_('Menu Start'), 'Windows (Super)', 'view-app-grid-symbolic', 'morski'), ('MistAI', 'Super + I', 'mistos-ai-symbolic', 'fiolet'), (_('Przełączanie okien'), 'Alt + Tab', 'focus-windows-symbolic', 'niebieski'), (_('Zamknij okno'), 'Alt + F4', 'window-close-symbolic', 'czerwony'), (_('Zrzut ekranu'), 'Print Screen', 'camera-photo-symbolic', 'roz'), (_('Zmień układ klawiatury'), 'Super + ' + _('spacja'), 'input-keyboard-symbolic', 'zielony'))), wiersz(_('Wszystkie skróty'), _('Zaawansowane, w osobnym oknie'), ('preferences-desktop-keyboard-shortcuts-symbolic', 'szary'), lambda: gnome('keyboard')))
     def uklady(self):
         gi.require_version('GnomeDesktop', '4.0'); from gi.repository import GnomeDesktop
         self.x = getattr(self, 'x', None) or GnomeDesktop.XkbInfo(); ob = [tuple(z) for z in gs(self.ZR, 'sources') or []]; w = []
         def nazwa(z): return (self.x.get_layout_info(z[1])[1] if z[0] == 'xkb' else z[1]) or z[1]
         def zapisz(l): U.zapisz(self.ZR, 'sources', l); self.uklady()
         for i, z in enumerate(ob):
-            r = self.wiersz_ukladu(z, nazwa(z), i == 0)
+            r = wiersz(nazwa(z), _('Domyślny') if i == 0 else '', ('input-keyboard-symbolic', 'morski' if i == 0 else 'szary'))
             if i: g = Gtk.Button(icon_name='go-top-symbolic', tooltip_text=_('Ustaw jako domyślny'), valign=Gtk.Align.CENTER); g.add_css_class('flat'); g.connect('clicked', lambda _x, z=z: zapisz([z] + [y for y in ob if y != z])); r.add_suffix(g)
             if len(ob) > 1: u = Gtk.Button(icon_name='user-trash-symbolic', tooltip_text=_('Usuń'), valign=Gtk.Align.CENTER); u.add_css_class('flat'); u.connect('clicked', lambda _x, z=z: zapisz([y for y in ob if y != z])); r.add_suffix(u)
             w.append(r)
@@ -356,7 +354,7 @@ class Klawiatura(Panel):
         wsz = sorted(((self.x.get_layout_info(i)[1] or i, i) for i in self.x.get_all_layouts()), key=lambda x: x[0].casefold()); sz = Gtk.SearchEntry(placeholder_text=_('Szukaj')); lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE); lb.add_css_class('boxed-list'); d = Adw.Dialog(title=_('Dodaj układ klawiatury'), content_width=430, content_height=540)
         for n, i in wsz:
             if ('xkb', i) in ob: continue
-            r = self.ozdob(Adw.ActionRow(title=GLib.markup_escape_text(n), activatable=True), i); r.connect('activated', lambda _x, i=i: (d.close(), zapisz(ob + [('xkb', i)]))); lb.append(r)
+            r = Adw.ActionRow(title=GLib.markup_escape_text(n), activatable=True); r.connect('activated', lambda _x, i=i: (d.close(), zapisz(ob + [('xkb', i)]))); lb.append(r)
         lb.set_filter_func(lambda r: sz.get_text().casefold() in r.get_title().casefold()); sz.connect('search-changed', lambda _x: lb.invalidate_filter()); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_start=14, margin_end=14, margin_bottom=14); v.append(sz); v.append(Gtk.ScrolledWindow(child=lb, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)); w = Adw.ToolbarView(content=v); w.add_top_bar(Adw.HeaderBar()); d.set_child(w); d.present(self)
 
 # ---------------------------------------------------------------- Prywatnosc, ulatwienia, drukarki
@@ -365,7 +363,7 @@ class Prywatnosc(Panel):
     def buduj(self):
         L, P = 'org.gnome.desktop.screensaver', 'org.gnome.desktop.privacy'
         self.zakladka('blokada', _('Blokada'), 'system-lock-screen-symbolic')
-        self.grupa(_('Blokada ekranu'), '', tak_nie(_('Blokuj po wygaszeniu'), _('Powrót wymaga hasła'), L, 'lock-enabled', ('system-lock-screen-symbolic', 'niebieski')), lista(_('Kiedy pytać o hasło'), [(0, _('Gdy tylko ekran zgaśnie')), (30, _('30 sekund po zgaśnięciu ekranu')), (60, _('Minutę po zgaśnięciu ekranu')), (300, _('5 minut po zgaśnięciu ekranu')), (1800, _('Pół godziny po zgaśnięciu ekranu')), (3600, _('Godzinę po zgaśnięciu ekranu'))], gs(L, 'lock-delay'), pisz(L, 'lock-delay'), ik=('preferences-system-time-symbolic', 'zolty')), lista(_('Ekran gaśnie po'), [(60, '1 min'), (120, '2 min'), (300, '5 min'), (600, '10 min'), (900, '15 min'), (1800, '30 min'), (0, _('Nigdy'))], gs('org.gnome.desktop.session', 'idle-delay'), pisz('org.gnome.desktop.session', 'idle-delay'), ik=('video-display-symbolic', 'fiolet')))
+        self.grupa(_('Blokada ekranu'), '', tak_nie(_('Blokuj po wygaszeniu'), _('Powrót wymaga hasła'), L, 'lock-enabled', ('system-lock-screen-symbolic', 'niebieski')), lista(_('Zablokuj po'), [(0, _('Od razu')), (30, '30 s'), (60, '1 min'), (300, '5 min'), (1800, '30 min'), (3600, '1 h')], gs(L, 'lock-delay'), pisz(L, 'lock-delay'), ik=('preferences-system-time-symbolic', 'zolty')))
         self.zakladka('dostep', _('Kamera i mikrofon'), 'camera-web-symbolic')
         self.grupa(_('Dostęp programów'), '', tak_nie(_('Kamera'), '', P, 'disable-camera', ('camera-web-symbolic', 'roz'), True), tak_nie(_('Mikrofon'), '', P, 'disable-microphone', ('audio-input-microphone-symbolic', 'czerwony'), True), tak_nie(_('Lokalizacja'), _('Na przykład do pogody i strefy czasowej'), 'org.gnome.system.location', 'enabled', ('find-location-symbolic', 'zielony')))
         self.zakladka('historia', _('Historia i pliki'), 'document-open-recent-symbolic')
@@ -391,15 +389,9 @@ class Drukarki(Panel):
         threading.Thread(target=praca, daemon=True).start(); self.pokaz({}, None); self.grupa('', '', wiersz(_('Dodaj drukarkę'), _('Zaawansowane, w osobnym oknie'), ('list-add-symbolic', 'zielony'), lambda: gnome('printers')))
     def pokaz(self, d, dom): self.podmien('druk', _('Twoje drukarki'), [wiersz(x.get('printer-info') or n, (_('Domyślna') + ' · ' if n == dom else '') + (x.get('printer-make-and-model') or ''), ('printer-symbolic', 'zielony' if n == dom else 'niebieski')) for n, x in d.items()], '' if d else _('Nie znaleziono drukarki.'))
 
-# ---------------------------------------------------------------- Data i godzina (strona Czas i region)
-def czas(self, w):
-    T, strefy = w or ('', []); auto = 'NTP=yes' in T; strefa = (re.search(r'^Timezone=(.+)$', T, re.M) or ['', ''])[1]; strefy = strefy or [strefa]
-    ls = lista(_('Strefa czasowa'), [(s, s.replace('_', ' ')) for s in strefy], strefa, lambda s: subprocess.Popen(['timedatectl', 'set-timezone', s]), ik=('mark-location-symbolic', 'zielony')); ls.set_enable_search(True); ls.set_expression(Gtk.PropertyExpression.new(Gtk.StringObject, None, 'string'))
-    self.podmien('czas', _('Data i godzina'), [przelacznik(_('Ustawiaj z internetu'), '', auto, lambda a: subprocess.Popen(['timedatectl', 'set-ntp', 'true' if a else 'false']), ik=('preferences-system-time-symbolic', 'niebieski')), ls, lista(_('Format godziny'), [('24h', '24 h'), ('12h', '12 h (AM/PM)')], gs(U.IFACE, 'clock-format'), pisz(U.IFACE, 'clock-format'), ik=('preferences-system-time-symbolic', 'zolty')), wiersz(_('Ustaw datę ręcznie'), _('Zaawansowane, w osobnym oknie'), ('x-office-calendar-symbolic', 'szary'), lambda: gnome('system', 'datetime'))])
-
 # ---------------------------------------------------------------- System
 class System(Panel):
-    TYTUL, OPIS, IKONA = 'System', 'Komputer, miejsce na dysku i kopie', 'org.gnome.Settings'
+    TYTUL, OPIS, IKONA = 'System', 'Komputer, data, konto i kopie', 'org.gnome.Settings'
     def buduj(self):
         wer = next((l.split('=', 1)[1].strip('"\n') for l in open('/usr/lib/os-release', encoding='utf-8') if l.startswith('PRETTY_NAME=')), 'MistOS'); cpu = re.search(r'model name\s*:\s*(.+)', open('/proc/cpuinfo', encoding='utf-8').read()); ram = int(re.search(r'MemTotal:\s+(\d+)', open('/proc/meminfo', encoding='ascii').read())[1]) / 1048576; d = shutil.disk_usage('/')
         gr = wiersz(_('Grafika'), '…', ('video-display-symbolic', 'fiolet'))
@@ -409,8 +401,15 @@ class System(Panel):
         self.zakladka('komputer', _('Ten komputer'), 'computer-symbolic')
         self.grupa(_('Ten komputer'), '', n, wiersz(_('Wersja'), f'{wer} · Linux {platform.release()}', ('emblem-system-symbolic', 'morski')), wiersz(_('Procesor'), f'{cpu[1] if cpu else platform.machine()} · {os.cpu_count()} ' + _('wątków'), ('power-profile-performance-symbolic', 'czerwony')), wiersz(_('Pamięć'), f'{ram:.1f} GB', ('media-flash-symbolic', 'zielony')), gr, wiersz(_('Dysk'), _('{} wolne z {}').format(GLib.format_size(d.free), GLib.format_size(d.total)), ('drive-harddisk-symbolic', 'pomarancz')))
         self.zakladka('dysk', _('Miejsce na dysku'), 'drive-harddisk-symbolic'); self.dysk()
-        self.zakladka('kopie', _('Kopie i restart'), 'document-revert-symbolic')
+        self.zakladka('czas', _('Data i godzina'), 'preferences-system-time-symbolic'); self.podmien('czas', _('Data i godzina'), [wiersz(_('Sprawdzam…'), '', ('preferences-system-time-symbolic', 'niebieski'))])
+        self.pozniej(lambda: (wynik('timedatectl', 'show'), wynik('timedatectl', 'list-timezones').split()), self.czas)
+        self.zakladka('konta', _('Konta i kopie'), 'system-users-symbolic')
+        self.grupa(_('Konta'), '', wiersz(_('Hasło, zdjęcie i inni użytkownicy'), GLib.get_real_name() if GLib.get_real_name() not in ('Unknown', '') else GLib.get_user_name(), ('system-users-symbolic', 'fiolet'), lambda: gnome('system', 'users')), wiersz(_('Konta internetowe'), _('Google, Microsoft i kalendarze'), ('emblem-shared-symbolic', 'roz'), lambda: gnome('online-accounts')))
         self.grupa(_('Bezpieczeństwo'), '', wiersz(_('Kopie systemu'), _('Pozwalają cofnąć nieudaną aktualizację'), ('document-revert-symbolic', 'morski'), lambda: subprocess.Popen(['timeshift-launcher'], start_new_session=True)) if shutil.which('timeshift-launcher') and not os.path.exists('/cdrom/casper') else None, wiersz(_('Uruchom ponownie'), '', ('system-reboot-symbolic', 'czerwony'), lambda: subprocess.Popen(['gnome-session-quit', '--reboot'])))
+    def czas(self, w):
+        T, strefy = w or ('', []); auto = 'NTP=yes' in T; strefa = (re.search(r'^Timezone=(.+)$', T, re.M) or ['', ''])[1]; strefy = strefy or [strefa]
+        ls = lista(_('Strefa czasowa'), [(s, s.replace('_', ' ')) for s in strefy], strefa, lambda s: subprocess.Popen(['timedatectl', 'set-timezone', s]), ik=('mark-location-symbolic', 'zielony')); ls.set_enable_search(True); ls.set_expression(Gtk.PropertyExpression.new(Gtk.StringObject, None, 'string'))
+        self.podmien('czas', _('Data i godzina'), [przelacznik(_('Ustawiaj z internetu'), '', auto, lambda a: subprocess.Popen(['timedatectl', 'set-ntp', 'true' if a else 'false']), ik=('preferences-system-time-symbolic', 'niebieski')), ls, lista(_('Format godziny'), [('24h', '24 h'), ('12h', '12 h (AM/PM)')], gs(U.IFACE, 'clock-format'), pisz(U.IFACE, 'clock-format'), ik=('preferences-system-time-symbolic', 'zolty')), wiersz(_('Ustaw datę ręcznie'), _('Zaawansowane, w osobnym oknie'), ('x-office-calendar-symbolic', 'szary'), lambda: gnome('system', 'datetime'))])
     def dysk(self):
         d = shutil.disk_usage('/'); u = d.used / d.total; r = Adw.PreferencesRow(activatable=False); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_top=16, margin_bottom=16, margin_start=16, margin_end=16); n = Gtk.Label(label=_('{} wolne z {}').format(GLib.format_size(d.free), GLib.format_size(d.total)), xalign=0); n.add_css_class('karta-tytul'); v.append(n); v.append(Gtk.ProgressBar(fraction=u)); r.set_child(v); self.grupa('', '', r, wiersz(_('Właściwości dysku'), _('Pojemność, sprawdzanie błędów, optymalizacja i sprzęt'), ('drive-harddisk-symbolic', 'szary'), lambda: subprocess.Popen(['mistos-plik', 'wlasciwosci', 'dysk:/'])))
         dom = GLib.get_home_dir(); kosz = os.path.join(GLib.get_user_data_dir(), 'Trash'); K = GLib.UserDirectory; poz = [(_('Pobrane pliki'), GLib.get_user_special_dir(K.DIRECTORY_DOWNLOAD), 'folder-download-symbolic', 'niebieski'), (_('Obrazy'), GLib.get_user_special_dir(K.DIRECTORY_PICTURES), 'folder-pictures-symbolic', 'roz'), (_('Filmy'), GLib.get_user_special_dir(K.DIRECTORY_VIDEOS), 'folder-videos-symbolic', 'fiolet'), (_('Muzyka'), GLib.get_user_special_dir(K.DIRECTORY_MUSIC), 'folder-music-symbolic', 'zielony'), (_('Programy z MistStore'), os.path.join(GLib.get_user_data_dir(), 'flatpak'), 'view-app-grid-symbolic', 'morski'), (_('Modele MistAI'), os.path.join(GLib.get_user_data_dir(), 'mistos', 'ai'), 'mistos-ai-symbolic', 'fiolet'), (_('Gry ze Steam'), os.path.join(GLib.get_user_data_dir(), 'Steam'), 'input-gaming-symbolic', 'szary'), (_('Kosz'), kosz, 'user-trash-symbolic', 'czerwony')]
@@ -437,7 +436,7 @@ class Wydajnosc(Panel):
         P = U.PULPIT; self.zakladka('gry', _('Gry'), 'input-gaming-symbolic')
         self.grupa(_('Nakładka do gier'), _('Rozmowy, przeglądarka, dźwięk, nagrywanie i wyszukiwarka nad każdą grą.'), wiersz(_('Otwórz nakładkę'), klawisze.napis(gs(P, 'nakladka')[0]) if gs(P, 'nakladka') else '', ('input-gaming-symbolic', 'fiolet'), lambda: subprocess.Popen(['mistos-nakladka'])),
             self.podstrona('nadgra', _('Programy nad grą'), _('Przeglądarka i komunikator bez wychodzenia z gry'), ('web-browser-symbolic', 'niebieski'), self.nadgra), self.podstrona('rozmowy', _('Rozmowy i Discord'), _('Kto mówi, odbieranie i rozłączanie'), ('call-start-symbolic', 'zielony'), self.rozmowy), self.podstrona('skrotygra', _('Skróty w grze'), _('Klawisze, które działają nad grą'), ('input-keyboard-symbolic', 'szary'), self.skrotygra))
-        self.grupa(_('W czasie gry'), '', tak_nie(_('Tryb gry'), _('Więcej mocy i ekran, który nie gaśnie. Po grze wszystko wraca'), P, 'tryb-gry', ('power-profile-performance-symbolic', 'pomarancz')), tak_nie(_('Licznik nad grą'), _('FPS, procesor, karta i pamięć w rogu ekranu'), P, 'nakladka-licznik', ('utilities-system-monitor-symbolic', 'czerwony')), suwak(_('Krycie przypiętych okienek'), _('Dźwięk, Wydajność i inne okienka przypięte nad grą'), 30, 100, 5, gs(P, 'nakladka-krycie') or 85, lambda v: U.zapisz(P, 'nakladka-krycie', int(v)), (85,), lambda v: f'{int(v)}%', ik=('display-brightness-symbolic', 'niebieski')))
+        self.grupa(_('W czasie gry'), '', tak_nie(_('Tryb gry'), _('Więcej mocy i ekran, który nie gaśnie. Po grze wszystko wraca'), P, 'tryb-gry', ('power-profile-performance-symbolic', 'pomarancz')), tak_nie(_('Licznik nad grą'), _('FPS, procesor, karta i pamięć w rogu ekranu'), P, 'nakladka-licznik', ('utilities-system-monitor-symbolic', 'czerwony')))
         self.grupa(_('Osiągnięcia'), '', tak_nie(_('Pokazuj zdobyte osiągnięcia'), _('Dymek w rogu ekranu, także nad grą'), P, 'osiagniecia', ('trophy-symbolic', 'zolty')), wiersz(_('Mój profil i osiągnięcia'), _('W MistStore, na dole z lewej'), ('avatar-default-symbolic', 'zielony'), lambda: subprocess.Popen(['mistos-ustawienia', 'sklep', '@profil'])))
         self.grupa('Steam', '', tak_nie(_('Znaczek Steam obok baterii'), '', P, 'steam-znaczek', ('input-gaming-symbolic', 'niebieski')), wiersz(_('Steam na cały ekran'), _('Wyloguj się i wybierz „Tryb gier” pod kołem zębatym obok hasła'), ('view-fullscreen-symbolic', 'szary')))
         self.zakladka('lekki', _('Tryb lekki'), 'power-profile-power-saver-symbolic'); tr = (wynik('/usr/lib/mistos/wydajnosc', 'stan') + ' ').split(); d = dict(x.split('=') for x in tr if '=' in x); dziala = os.environ.get('MISTOS_LEKKO') == '1'
@@ -497,13 +496,9 @@ class Wydajnosc(Panel):
         moj = str(os.getuid()); suma = {}
         for p in (x for x in os.listdir('/proc') if x.isdigit()):
             if pole(p, 'Uid:').split('\t')[0] != moj: continue
-            n = pole(p, 'Name:')
-            if len(n) == 15:   # jadro ucina nazwe do 15 znakow
-                try: pe = os.path.basename(open(f'/proc/{p}/cmdline', encoding='utf-8', errors='replace').read().split('\0')[0]); n = pe if pe.startswith(n) else n
-                except OSError: pass
-            kb = pole(p, 'RssAnon:').split(); suma[n] = suma.get(n, 0) + (int(kb[0]) if kb else 0)
-        import zadania_dane as ZD; N = {'gnome-shell': _('Pulpit'), 'gjs': _('Ikony na pulpicie i inne'), 'python3': _('Aplikacje MistOS'), 'WebKitWebProces': _('Strony w MistWeb'), 'Isolated Web Co': 'Firefox', 'chrome': 'Chrome', 'nautilus': _('Pliki'), 'soffice.bin': 'LibreOffice'}
-        self.podmien('kto', _('Najwięcej zajmują'), [wiersz(N.get(n) or _(ZD.zwykla(n) or n), F(k * 1024), ('utilities-system-monitor-symbolic', 'niebieski')) for n, k in sorted(suma.items(), key=lambda x: -x[1])[:6]], '', None)
+            n = pole(p, 'Name:'); kb = pole(p, 'RssAnon:').split(); suma[n] = suma.get(n, 0) + (int(kb[0]) if kb else 0)
+        N = {'gnome-shell': _('Pulpit'), 'gjs': _('Ikony na pulpicie i inne'), 'python3': _('Aplikacje MistOS'), 'WebKitWebProces': _('Strony w MistWeb'), 'Isolated Web Co': 'Firefox', 'chrome': 'Chrome', 'nautilus': _('Pliki'), 'soffice.bin': 'LibreOffice'}
+        self.podmien('kto', _('Najwięcej zajmują'), [wiersz(N.get(n, n), F(k * 1024), ('application-x-executable-symbolic', 'szary')) for n, k in sorted(suma.items(), key=lambda x: -x[1])[:6]], '', None)
 
 # ---------------------------------------------------------------- Opcje programisty
 JEZYKI = [('Python', 'python3', 'python', 'text/x-python', ''), ('Node.js', 'node', 'node', 'text/javascript', 'JavaScript, TypeScript'), ('Java', 'javac', 'java', 'text/x-java', 'JDK'), ('C, C++', 'g++', 'c++', 'text/x-c++src', 'GCC, make'), ('Rust', 'rustc', 'rust', 'text/rust', 'rustc, cargo'), ('Go', 'go', 'go', 'text/x-go', ''), ('PHP', 'php', 'php', 'application/x-php', ''), ('Ruby', 'ruby', 'ruby', 'application/x-ruby', ''), ('Lua', 'lua', 'lua', 'text/x-lua', ''), ('Git', 'git', 'git', 'text/x-git', '')]
